@@ -1,8 +1,8 @@
 package steve_gall.create_all_aboard.datagen;
 
 import com.simibubi.create.Create;
-import com.simibubi.create.foundation.ponder.PonderLocalization;
 
+import net.createmod.ponder.foundation.registration.PonderLocalization;
 import net.minecraft.data.PackOutput;
 import net.minecraftforge.common.data.LanguageProvider;
 import steve_gall.create_all_aboard.client.content.train.StationScreenHelper;
@@ -127,8 +127,6 @@ public class ModLanguageProvider extends LanguageProvider
 
 	private void addPonder()
 	{
-		PonderLocalization.generateSceneLang();
-		PonderLocalization.provideLang(CreateAllAboard.MOD_ID, this::add);
 
 		this.add("create_all_aboard.ponder.diesel_engine.header", "Diesel Engine");
 		this.add("create_all_aboard.ponder.diesel_engine.text_1", "Diesel engine is an advanced form of engine.");

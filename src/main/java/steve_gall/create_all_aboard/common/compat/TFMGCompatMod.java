@@ -2,7 +2,7 @@ package steve_gall.create_all_aboard.common.compat;
 
 public class TFMGCompatMod extends CompatibilityMod
 {
-	public static final String MOD_ID = "createindustry";
+	public static final String MOD_ID = "tfmg";
 
 	@Override
 	public String getModId()
@@ -27,7 +27,7 @@ public class TFMGCompatMod extends CompatibilityMod
 	{
 		super.initPonders();
 
-		TFMGCompatPonders.init();
+		TFMGCompactPonderPlugin.registerPlugin();
 	}
 
 }

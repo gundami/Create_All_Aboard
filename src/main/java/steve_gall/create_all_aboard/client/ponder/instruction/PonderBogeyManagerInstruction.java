@@ -4,12 +4,13 @@ import java.util.HashMap;
 import java.util.Map;
 
 import com.simibubi.create.content.trains.bogey.AbstractBogeyBlockEntity;
-import com.simibubi.create.foundation.ponder.PonderScene;
-import com.simibubi.create.foundation.ponder.PonderWorld;
-import com.simibubi.create.foundation.ponder.SceneBuilder;
-import com.simibubi.create.foundation.ponder.Selection;
-import com.simibubi.create.foundation.ponder.instruction.PonderInstruction;
 
+
+import net.createmod.ponder.api.level.PonderLevel;
+import net.createmod.ponder.api.scene.SceneBuilder;
+import net.createmod.ponder.api.scene.Selection;
+import net.createmod.ponder.foundation.PonderScene;
+import net.createmod.ponder.foundation.instruction.PonderInstruction;
 import net.minecraft.core.BlockPos;
 
 public class PonderBogeyManagerInstruction extends PonderInstruction
@@ -26,7 +27,7 @@ public class PonderBogeyManagerInstruction extends PonderInstruction
 	@Override
 	public void tick(PonderScene scene)
 	{
-		PonderWorld world = scene.getWorld();
+		PonderLevel world = scene.getWorld();
 
 		this.speedMap.forEach((pos, speed) ->
 		{

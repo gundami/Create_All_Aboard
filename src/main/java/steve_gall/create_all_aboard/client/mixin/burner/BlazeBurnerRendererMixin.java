@@ -2,22 +2,25 @@ package steve_gall.create_all_aboard.client.mixin.burner;
 
 import javax.annotation.Nullable;
 
+import com.simibubi.create.AllPartialModels;
+import com.simibubi.create.foundation.virtualWorld.VirtualRenderWorld;
+import dev.engine_room.flywheel.lib.model.baked.PartialModel;
+import net.createmod.catnip.animation.AnimationTickHolder;
+import net.createmod.catnip.animation.LerpedFloat;
+import net.createmod.catnip.math.AngleHelper;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-import com.jozufozu.flywheel.core.virtual.VirtualRenderWorld;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.simibubi.create.content.contraptions.behaviour.MovementContext;
 import com.simibubi.create.content.contraptions.render.ContraptionMatrices;
 import com.simibubi.create.content.processing.burner.BlazeBurnerBlock.HeatLevel;
 import com.simibubi.create.content.processing.burner.BlazeBurnerRenderer;
 import com.simibubi.create.content.trains.entity.CarriageContraptionEntity;
-import com.simibubi.create.foundation.utility.AngleHelper;
-import com.simibubi.create.foundation.utility.AnimationTickHolder;
-import com.simibubi.create.foundation.utility.animation.LerpedFloat;
+
 
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.world.level.Level;
@@ -29,10 +32,11 @@ import steve_gall.create_all_aboard.common.content.train.TrainHelper;
 public class BlazeBurnerRendererMixin
 {
 	@Shadow(remap = false)
-	private static void renderShared(PoseStack ms, @Nullable PoseStack modelTransform, MultiBufferSource bufferSource, Level level, BlockState blockState, HeatLevel heatLevel, float animation, float horizontalAngle, boolean canDrawFlame, boolean drawGoggles, boolean drawHat, int hashCode)
-	{
+    public static void renderShared(PoseStack ms, @Nullable PoseStack modelTransform, MultiBufferSource bufferSource,
+                                    Level level, BlockState blockState, HeatLevel heatLevel, float animation, float horizontalAngle,
+                                    boolean canDrawFlame, boolean drawGoggles, PartialModel drawHat, int hashCode) {
 
-	}
+    }
 
 	@Inject(method = "renderInContraption", at = @At(value = "HEAD"), cancellable = true, remap = false)
 	private static void renderInContraption(MovementContext context, VirtualRenderWorld renderWorld, ContraptionMatrices matrices, MultiBufferSource bufferSource, LerpedFloat headAngle, boolean conductor, CallbackInfo ci)
@@ -60,7 +64,7 @@ public class BlazeBurnerRendererMixin
 			HeatLevel heatLevel = heatSource.getLevelAsHeatLevel();
 			float animation = heatSource.getFuelTime() > 0 ? 0.126F : 0.0F;
 			boolean drawFlame = heatSource.getFuelTime() > 0;
-			renderShared(matrices.getViewProjection(), matrices.getModel(), bufferSource, level, state, heatLevel, animation, horizontalAngle, drawFlame, drawGoggles, drawHat, hashCode);
+			renderShared(matrices.getViewProjection(), matrices.getModel(), bufferSource, level, state, heatLevel, animation, horizontalAngle, drawFlame, drawGoggles, drawHat? AllPartialModels.TRAIN_HAT : null, hashCode);
 		}
 
 	}

@@ -9,6 +9,7 @@ import net.minecraftforge.common.data.ExistingFileHelper;
 import net.minecraftforge.data.event.GatherDataEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
+import steve_gall.create_all_aboard.client.init.ModPonderPlugin;
 import steve_gall.create_all_aboard.client.init.ModPonders;
 
 @Mod.EventBusSubscriber(bus = Mod.EventBusSubscriber.Bus.MOD)
@@ -17,7 +18,7 @@ public class ModDataGenerator
 	@SubscribeEvent
 	public static void gatherData(GatherDataEvent event)
 	{
-		ModPonders.init();
+        ModPonderPlugin.registerPlugin();
 
 		DataGenerator generator = event.getGenerator();
 		PackOutput packOutput = generator.getPackOutput();

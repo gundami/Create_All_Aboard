@@ -3,9 +3,9 @@ package steve_gall.create_all_aboard.common.init;
 import java.util.function.Function;
 
 import com.simibubi.create.foundation.item.ItemDescription;
-import com.simibubi.create.foundation.item.TooltipHelper.Palette;
 import com.simibubi.create.foundation.item.TooltipModifier;
 
+import net.createmod.catnip.lang.FontHelper;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Item.Properties;
@@ -18,7 +18,7 @@ import steve_gall.create_all_aboard.common.item.JerrycanItem;
 public class ModItems
 {
 	public static final DeferredRegister<Item> ITEMS = DeferredRegister.create(Keys.ITEMS, CreateAllAboard.MOD_ID);
-	public static final Function<Item, TooltipModifier> STANDARD_TOOLTIP_MODIFIER = item -> new ItemDescription.Modifier(item, Palette.STANDARD_CREATE);
+	public static final Function<Item, TooltipModifier> STANDARD_TOOLTIP_MODIFIER = item -> new ItemDescription.Modifier(item, FontHelper.Palette.STANDARD_CREATE);
 	public static final RegistryObject<BlockItem> TRAIN_STEAM_ENGINE = ITEMS.register("train_steam_engine", () -> new BlockItem(ModBlocks.TRAIN_STEAM_ENGINE.get(), defaultProperties()));
 	public static final RegistryObject<JerrycanItem> JERRYCAN = ITEMS.register("jerrycan", () -> new JerrycanItem(defaultProperties()));
 
@@ -31,7 +31,7 @@ public class ModItems
 	{
 		for (RegistryObject<Item> entry : ITEMS.getEntries())
 		{
-			TooltipModifier.REGISTRY.registerDeferred(entry.getId(), STANDARD_TOOLTIP_MODIFIER);
+			//TooltipModifier.REGISTRY.register(entry.get(), STANDARD_TOOLTIP_MODIFIER.apply(entry.get()));
 		}
 
 	}

@@ -1,8 +1,8 @@
 package steve_gall.create_all_aboard.common.content.train;
 
 import com.simibubi.create.content.trains.entity.Train;
-import com.simibubi.create.foundation.utility.AnimationTickHolder;
 
+import net.createmod.catnip.animation.AnimationTickHolder;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.util.Mth;

@@ -1,5 +1,6 @@
 package steve_gall.create_all_aboard.common.mixin.engine;
 
+import net.createmod.catnip.data.Iterate;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -8,7 +9,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import com.simibubi.create.content.kinetics.base.RotatedPillarKineticBlock;
 import com.simibubi.create.content.kinetics.steamEngine.PoweredShaftBlock;
 import com.simibubi.create.content.kinetics.steamEngine.SteamEngineBlock;
-import com.simibubi.create.foundation.utility.Iterate;
+
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;

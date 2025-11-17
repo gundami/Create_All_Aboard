@@ -17,7 +17,7 @@ import com.simibubi.create.AllBlocks;
 import com.simibubi.create.AllPackets;
 import com.simibubi.create.Create;
 import com.simibubi.create.content.contraptions.AssemblyException;
-import com.simibubi.create.content.contraptions.MountedFluidStorage;
+import com.simibubi.create.api.contraption.storage.fluid.MountedFluidStorage;
 import com.simibubi.create.content.trains.bogey.AbstractBogeyBlock;
 import com.simibubi.create.content.trains.bogey.AbstractBogeyBlockEntity;
 import com.simibubi.create.content.trains.entity.Carriage;
@@ -37,7 +37,8 @@ import com.simibubi.create.content.trains.station.StationBlockEntity;
 import com.simibubi.create.content.trains.track.ITrackBlock;
 import com.simibubi.create.content.trains.track.TrackTargetingBehaviour;
 import com.simibubi.create.foundation.advancement.AllAdvancements;
-import com.simibubi.create.foundation.utility.Lang;
+
+import com.simibubi.create.foundation.utility.CreateLang;
 import com.simibubi.create.infrastructure.config.AllConfigs;
 
 import net.minecraft.ChatFormatting;
@@ -116,7 +117,7 @@ public class TrainHelper
 
 		if (bogeyLocations[0] != 0)
 		{
-			accessor.invokeException(new AssemblyException(Lang.translateDirect("train_assembly.frontmost_bogey_at_station")), -1);
+			accessor.invokeException(new AssemblyException(CreateLang.translateDirect("train_assembly.frontmost_bogey_at_station")), -1);
 			return;
 		}
 
@@ -148,7 +149,7 @@ public class TrainHelper
 
 			if (loc - iPrevious < 3)
 			{
-				accessor.invokeException(new AssemblyException(Lang.translateDirect("train_assembly.bogeys_too_close", i, i + 1)), -1);
+				accessor.invokeException(new AssemblyException(CreateLang.translateDirect("train_assembly.bogeys_too_close", i, i + 1)), -1);
 				return;
 			}
 
@@ -230,7 +231,7 @@ public class TrainHelper
 
 		if (points.size() == 0)
 		{
-			accessor.invokeException(new AssemblyException(Lang.translateDirect("train_assembly.no_bogeys")), -1);
+			accessor.invokeException(new AssemblyException(CreateLang.translateDirect("train_assembly.no_bogeys")), -1);
 			return;
 		}
 
@@ -263,7 +264,7 @@ public class TrainHelper
 				contraption.setSoundQueueOffset(offset);
 				if (!success)
 				{
-					accessor.invokeException(new AssemblyException(Lang.translateDirect("train_assembly.nothing_attached", bogeyIndex + 1)), -1);
+					accessor.invokeException(new AssemblyException(CreateLang.translateDirect("train_assembly.nothing_attached", bogeyIndex + 1)), -1);
 					return;
 				}
 			}
@@ -286,7 +287,7 @@ public class TrainHelper
 			{
 				if (bogeyIndex == bogeyCount - 1 || !secondBogeyPos.equals((upsideDownBogeys[bogeyIndex + 1] ? upsideDownBogeyPosOffset : bogeyPosOffset).relative(assemblyDirection, bogeyLocations[bogeyIndex + 1] + 1)))
 				{
-					accessor.invokeException(new AssemblyException(Lang.translateDirect("train_assembly.not_connected_in_order")), contraptions.size() + 1);
+					accessor.invokeException(new AssemblyException(CreateLang.translateDirect("train_assembly.not_connected_in_order")), contraptions.size() + 1);
 					return;
 				}
 				AbstractBogeyBlockEntity secondBogeyTileEntity = (AbstractBogeyBlockEntity) level.getBlockEntity(secondBogeyPos);
@@ -297,11 +298,11 @@ public class TrainHelper
 			}
 			else if (!typeOfFirstBogey.allowsSingleBogeyCarriage())
 			{
-				accessor.invokeException(new AssemblyException(Lang.translateDirect("train_assembly.single_bogey_carriage")), contraptions.size() + 1);
+				accessor.invokeException(new AssemblyException(CreateLang.translateDirect("train_assembly.single_bogey_carriage")), contraptions.size() + 1);
 				return;
 			}
 
-			Map<BlockPos, MountedFluidStorage> fluids = ((MountedStorageManagerAccessor) ((ContraptionAccessor) contraption).getStorage()).getFluidStorage();
+			Map<BlockPos, MountedFluidStorage> fluids = ((MountedStorageManagerAccessor) ((ContraptionAccessor) contraption).getStorage()).getFluids().storages;
 
 			if (fluids.size() > 0)
 			{
@@ -321,7 +322,7 @@ public class TrainHelper
 
 		if (!atLeastOneForwardControls)
 		{
-			accessor.invokeException(new AssemblyException(Lang.translateDirect("train_assembly.no_controls")), -1);
+			accessor.invokeException(new AssemblyException(CreateLang.translateDirect("train_assembly.no_controls")), -1);
 			return;
 		}
 
@@ -972,9 +973,9 @@ public class TrainHelper
 				int heatCapacity = recipe.getHeatCapacity();
 				double temp = engine.getHeat() / heatCapacity;
 				double airCoolingDuration = ((temp - recipe.getOverheatedResettingTemp()) * heatCapacity) / recipe.getAirCoolingRate();
-				Lang.builder().add(Component.translatable(TRAIN_GOGGLE_OVERHEATED)).style(ChatFormatting.GOLD).style(ChatFormatting.BOLD).forGoggles(tooltip);
-				Lang.builder().add(Component.translatable(TRAIN_GOGGLE_OVERHEATED_1)).style(ChatFormatting.GRAY).forGoggles(tooltip);
-				Lang.builder().add(Component.translatable(TRAIN_GOGGLE_OVERHEATED_2, Component.literal(NumberHelper.format(airCoolingDuration, 1)).withStyle(ChatFormatting.WHITE))).style(ChatFormatting.GRAY).forGoggles(tooltip);
+                CreateLang.builder().add(Component.translatable(TRAIN_GOGGLE_OVERHEATED)).style(ChatFormatting.GOLD).style(ChatFormatting.BOLD).forGoggles(tooltip);
+                CreateLang.builder().add(Component.translatable(TRAIN_GOGGLE_OVERHEATED_1)).style(ChatFormatting.GRAY).forGoggles(tooltip);
+                CreateLang.builder().add(Component.translatable(TRAIN_GOGGLE_OVERHEATED_2, Component.literal(NumberHelper.format(airCoolingDuration, 1)).withStyle(ChatFormatting.WHITE))).style(ChatFormatting.GRAY).forGoggles(tooltip);
 				return;
 			}
 
@@ -989,19 +990,19 @@ public class TrainHelper
 		MutableComponent blocksComponent = Component.literal(NumberHelper.format(carriagesTotalBlockCount)).withStyle(carriagesTotalBlockLimit.isOvered(carriagesTotalBlockCount) ? ChatFormatting.RED : ChatFormatting.GOLD);
 		MutableComponent blocksLimitComponent = Component.literal(carriagesTotalBlockLimit.hasLimit() ? NumberHelper.format(carriagesTotalBlockLimit.limitBlocks()) : "∞").withStyle(ChatFormatting.DARK_GRAY);
 
-		Lang.builder().add(Component.translatable(TRAIN_GOGGLE_TRAIN_INFO)).forGoggles(tooltip);
-		Lang.builder().add(Component.translatable(TRAIN_GOGGLE_TRAIN_SPEED, speedComponent, maxSpeedComponent)).style(ChatFormatting.GRAY).forGoggles(tooltip, 1);
-		Lang.builder().add(Component.translatable(TRAIN_GOGGLE_TRAIN_BLOCKS, blocksComponent, blocksLimitComponent)).style(ChatFormatting.GRAY).forGoggles(tooltip, 1);
+        CreateLang.builder().add(Component.translatable(TRAIN_GOGGLE_TRAIN_INFO)).forGoggles(tooltip);
+        CreateLang.builder().add(Component.translatable(TRAIN_GOGGLE_TRAIN_SPEED, speedComponent, maxSpeedComponent)).style(ChatFormatting.GRAY).forGoggles(tooltip, 1);
+        CreateLang.builder().add(Component.translatable(TRAIN_GOGGLE_TRAIN_BLOCKS, blocksComponent, blocksLimitComponent)).style(ChatFormatting.GRAY).forGoggles(tooltip, 1);
 
 		if (heatState.sources() > 0)
 		{
 			MutableComponent heatLevelComponent = Component.literal(NumberHelper.format(heatState.level())).withStyle(ChatFormatting.GOLD);
 			MutableComponent maxHeatLevelComponent = Component.literal(NumberHelper.format(heatState.maxLevel())).withStyle(ChatFormatting.DARK_GRAY);
-			Lang.builder().add(Component.translatable(TRAIN_GOGGLE_HEAT_SOURCE_INFO)).forGoggles(tooltip);
-			Lang.builder().add(Component.translatable(TRAIN_GOGGLE_HEAT_SOURCE_LEVEL, heatLevelComponent, maxHeatLevelComponent)).style(ChatFormatting.GRAY).forGoggles(tooltip, 1);
+            CreateLang.builder().add(Component.translatable(TRAIN_GOGGLE_HEAT_SOURCE_INFO)).forGoggles(tooltip);
+            CreateLang.builder().add(Component.translatable(TRAIN_GOGGLE_HEAT_SOURCE_LEVEL, heatLevelComponent, maxHeatLevelComponent)).style(ChatFormatting.GRAY).forGoggles(tooltip, 1);
 		}
 
-		Lang.builder().add(Component.translatable(TRAIN_GOGGLE_ENGINE_INFO)).forGoggles(tooltip);
+        CreateLang.builder().add(Component.translatable(TRAIN_GOGGLE_ENGINE_INFO)).forGoggles(tooltip);
 
 		if (engines.size() == 1)
 		{
@@ -1009,12 +1010,12 @@ public class TrainHelper
 			{
 				TrainEngineTypeRecipe recipe = engine.getRecipe();
 				int heatCapacity = recipe.getHeatCapacity();
-				Lang.builder().add(recipe.getDisplayName().copy()).style(ChatFormatting.GRAY).forGoggles(tooltip, 1);
+                CreateLang.builder().add(recipe.getDisplayName().copy()).style(ChatFormatting.GRAY).forGoggles(tooltip, 1);
 
 				if (heatCapacity > 0)
 				{
 					double temp = engine.getHeat() / heatCapacity;
-					Lang.builder().add(Component.translatable(TRAIN_GOGGLE_ENGINE_TEMP, getHeatPercentComponent(temp))).style(ChatFormatting.GRAY).forGoggles(tooltip, 1);
+                    CreateLang.builder().add(Component.translatable(TRAIN_GOGGLE_ENGINE_TEMP, getHeatPercentComponent(temp))).style(ChatFormatting.GRAY).forGoggles(tooltip, 1);
 				}
 
 			}
@@ -1027,7 +1028,7 @@ public class TrainHelper
 			{
 				TrainEngineTypeRecipe recipe = entry.getKey();
 				MutableComponent countComponent = Component.literal(NumberHelper.format(entry.getValue().size()));
-				Lang.builder().add(Component.translatable(TRAIN_GOGGLE_ENGINE_COUNT, recipe.getDisplayName().copy(), countComponent)).style(ChatFormatting.GRAY).forGoggles(tooltip, 1);
+                CreateLang.builder().add(Component.translatable(TRAIN_GOGGLE_ENGINE_COUNT, recipe.getDisplayName().copy(), countComponent)).style(ChatFormatting.GRAY).forGoggles(tooltip, 1);
 
 				int heatCapacity = recipe.getHeatCapacity();
 
@@ -1049,8 +1050,8 @@ public class TrainHelper
 					double highestTemp = hostHeat / heatCapacity;
 					MutableComponent highestTempComponent = getHeatPercentComponent(highestTemp);
 					MutableComponent overheatedsComponent = Component.literal(NumberHelper.format(overheates)).withStyle(overheates > 0 ? ChatFormatting.RED : ChatFormatting.GRAY);
-					Lang.builder().add(Component.translatable(TRAIN_GOGGLE_ENGINE_HIGHEST_TEMP, highestTempComponent)).style(ChatFormatting.GRAY).forGoggles(tooltip, 2);
-					Lang.builder().add(Component.translatable(TRAIN_GOGGLE_ENGINE_OVERHEATEDS, overheatedsComponent)).style(ChatFormatting.GRAY).forGoggles(tooltip, 2);
+                    CreateLang.builder().add(Component.translatable(TRAIN_GOGGLE_ENGINE_HIGHEST_TEMP, highestTempComponent)).style(ChatFormatting.GRAY).forGoggles(tooltip, 2);
+                    CreateLang.builder().add(Component.translatable(TRAIN_GOGGLE_ENGINE_OVERHEATEDS, overheatedsComponent)).style(ChatFormatting.GRAY).forGoggles(tooltip, 2);
 				}
 
 			}
@@ -1086,15 +1087,15 @@ public class TrainHelper
 
 		if (hasTank)
 		{
-			Lang.translate("gui.goggles.fluid_container").forGoggles(tooltip);
-			Lang.builder().add(Component.translatable(TRAIN_GOGGLE_FLUID_CAPACITY, Component.literal(NumberHelper.format(totalCapacity) + "mB"))).style(ChatFormatting.GRAY).forGoggles(tooltip, 1);
+            CreateLang.translate("gui.goggles.fluid_container").forGoggles(tooltip);
+            CreateLang.builder().add(Component.translatable(TRAIN_GOGGLE_FLUID_CAPACITY, Component.literal(NumberHelper.format(totalCapacity) + "mB"))).style(ChatFormatting.GRAY).forGoggles(tooltip, 1);
 
 			for (Entry<FluidStack, Long> entry : amountMap.entrySet())
 			{
 				Component displayName = entry.getKey().getDisplayName();
 				Component percentComponent = Component.literal(NumberHelper.format(entry.getValue() / (totalCapacity / 100.0D), 1) + "%").withStyle(ChatFormatting.GOLD);
 				Component amountComponent = Component.literal(NumberHelper.format(entry.getValue()) + "mB").withStyle(ChatFormatting.GOLD);
-				Lang.builder().add(Component.translatable(TRAIN_GOGGLE_FLUID_AMOUNT, displayName, percentComponent, amountComponent)).style(ChatFormatting.GRAY).forGoggles(tooltip, 1);
+                CreateLang.builder().add(Component.translatable(TRAIN_GOGGLE_FLUID_AMOUNT, displayName, percentComponent, amountComponent)).style(ChatFormatting.GRAY).forGoggles(tooltip, 1);
 			}
 
 		}

@@ -4,15 +4,16 @@ import java.util.ArrayList;
 import java.util.List;
 
 import com.mojang.datafixers.util.Pair;
-import com.simibubi.create.foundation.ponder.ElementLink;
-import com.simibubi.create.foundation.ponder.PonderScene;
-import com.simibubi.create.foundation.ponder.SceneBuilder;
-import com.simibubi.create.foundation.ponder.SceneBuildingUtil;
-import com.simibubi.create.foundation.ponder.Selection;
-import com.simibubi.create.foundation.ponder.element.WorldSectionElement;
-import com.simibubi.create.foundation.ponder.instruction.PonderInstruction;
-import com.simibubi.create.foundation.utility.VecHelper;
 
+
+import net.createmod.catnip.math.VecHelper;
+import net.createmod.ponder.api.element.ElementLink;
+import net.createmod.ponder.api.element.WorldSectionElement;
+import net.createmod.ponder.api.scene.SceneBuilder;
+import net.createmod.ponder.api.scene.SceneBuildingUtil;
+import net.createmod.ponder.api.scene.Selection;
+import net.createmod.ponder.foundation.PonderScene;
+import net.createmod.ponder.foundation.instruction.PonderInstruction;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.phys.Vec3;
@@ -27,7 +28,7 @@ public class InfinityTrackInstruction extends PonderInstruction
 	{
 		List<BlockPos> posList = new ArrayList<>();
 		selection.forEach(p -> posList.add(p.immutable()));
-		this.elementLinkPairs = posList.stream().map(pos -> Pair.of(pos, scene.world.makeSectionIndependent(util.select.position(pos)))).toList();
+		this.elementLinkPairs = posList.stream().map(pos -> Pair.of(pos, scene.world().makeSectionIndependent(util.select().position(pos)))).toList();
 	}
 
 	@Override

@@ -1,6 +1,5 @@
 package steve_gall.create_all_aboard.client;
 
-import com.jozufozu.flywheel.backend.instancing.InstancedRenderRegistry;
 import com.simibubi.create.CreateClient;
 import com.simibubi.create.content.trains.entity.Train;
 import com.simibubi.create.content.trains.station.GlobalStation;
@@ -19,8 +18,8 @@ import net.minecraftforge.fml.LogicalSide;
 import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
 import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
 import steve_gall.create_all_aboard.client.content.train.StationScreenHelper;
+import steve_gall.create_all_aboard.client.init.ModPonderPlugin;
 import steve_gall.create_all_aboard.client.init.ModPonders;
-import steve_gall.create_all_aboard.client.instancing.TrainSteamEngineInstance;
 import steve_gall.create_all_aboard.client.mixin.train.StationScreenAcessor;
 import steve_gall.create_all_aboard.common.content.train.TrainHelper;
 import steve_gall.create_all_aboard.common.init.ModBlockEntityTypes;
@@ -44,9 +43,9 @@ public class CreateTrainwreckedClient
 	{
 		e.enqueueWork(() ->
 		{
-			ModPonders.init();
+            ModPonderPlugin.registerPlugin();
 
-			InstancedRenderRegistry.configure(ModBlockEntityTypes.TRAIN_STEAM_ENGINE.get()).factory(TrainSteamEngineInstance::new).skipRender(be -> false).apply();
+			//InstancedRenderRegistry.configure(ModBlockEntityTypes.TRAIN_STEAM_ENGINE.get()).factory(TrainSteamEngineInstance::new).skipRender(be -> false).apply();
 		});
 
 	}

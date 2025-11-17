@@ -6,7 +6,8 @@ import java.util.concurrent.CompletableFuture;
 
 import com.simibubi.create.AllBlocks;
 import com.simibubi.create.AllRecipeTypes;
-import com.simibubi.create.foundation.data.recipe.ProcessingRecipeGen;
+
+import com.simibubi.create.api.data.recipe.ProcessingRecipeGen;
 import com.simibubi.create.foundation.recipe.IRecipeTypeInfo;
 
 import net.minecraft.data.CachedOutput;
@@ -25,7 +26,7 @@ public class ModProcessingRecipeProvider
 	{
 		List<ProcessingRecipeGen> providiers = new ArrayList<>();
 		PackOutput packOutput = gen.getPackOutput();
-		providiers.add(new FillingRecipeGen(packOutput));
+		providiers.add(new FillingRecipeGen(packOutput, CreateAllAboard.MOD_ID));
 
 		gen.addProvider(true, new DataProvider()
 		{
@@ -45,9 +46,9 @@ public class ModProcessingRecipeProvider
 
 	public static class FillingRecipeGen extends ProcessingRecipeGen
 	{
-		public FillingRecipeGen(PackOutput generator)
+		public FillingRecipeGen(PackOutput generator, String defaultNamespace)
 		{
-			super(generator);
+			super(generator, defaultNamespace);
 			this.create(asPath("train_steam_engine"), b -> b.require(Fluids.WATER, 1000).require(Ingredient.of(AllBlocks.STEAM_ENGINE.get())).output(ModItems.TRAIN_STEAM_ENGINE.get()));
 		}
 
