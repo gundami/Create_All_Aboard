@@ -14,6 +14,6 @@ import net.minecraft.core.BlockPos;
 @Mixin(value = MountedStorageManager.class, remap = false)
 public interface MountedStorageManagerAccessor
 {
-	@Accessor
-    MountedFluidStorageWrapper getFluids();
+	@Accessor("fluidsBuilder")
+    Map<BlockPos, MountedFluidStorage> getFluidsBuilder();
 }
