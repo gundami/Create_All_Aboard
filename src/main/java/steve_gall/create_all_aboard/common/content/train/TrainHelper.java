@@ -302,7 +302,7 @@ public class TrainHelper
 				return;
 			}
 
-			Map<BlockPos, MountedFluidStorage> fluids = ((MountedStorageManagerAccessor) ((ContraptionAccessor) contraption).getStorage()).getFluids().storages;
+			Map<BlockPos, MountedFluidStorage> fluids = (((MountedStorageManagerAccessor) ((ContraptionAccessor) contraption).getStorage()).getFluids()).storages;
 
 			if (fluids.size() > 0)
 			{

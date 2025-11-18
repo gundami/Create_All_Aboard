@@ -15,7 +15,8 @@ public class ModBlockLoot extends VanillaBlockLoot
 	@Override
 	protected Iterable<Block> getKnownBlocks()
 	{
-		return ModBlocks.BLOCKS.getEntries().stream().map(b -> b.get()).toList();
-	}
+		//return ModBlocks.BLOCKS.getEntries().stream().map(b -> b.get()).toList();
+        return null;
+    }
 
 }

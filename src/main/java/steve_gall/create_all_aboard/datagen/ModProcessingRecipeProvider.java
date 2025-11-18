@@ -18,6 +18,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.level.material.Fluids;
 import steve_gall.create_all_aboard.common.CreateAllAboard;
+import steve_gall.create_all_aboard.common.init.ModBlocks;
 import steve_gall.create_all_aboard.common.init.ModItems;
 
 public class ModProcessingRecipeProvider
@@ -49,7 +50,7 @@ public class ModProcessingRecipeProvider
 		public FillingRecipeGen(PackOutput generator, String defaultNamespace)
 		{
 			super(generator, defaultNamespace);
-			this.create(asPath("train_steam_engine"), b -> b.require(Fluids.WATER, 1000).require(Ingredient.of(AllBlocks.STEAM_ENGINE.get())).output(ModItems.TRAIN_STEAM_ENGINE.get()));
+			this.create(asPath("train_steam_engine"), b -> b.require(Fluids.WATER, 1000).require(Ingredient.of(AllBlocks.STEAM_ENGINE.get())).output(ModBlocks.TRAIN_STEAM_ENGINE.get()));
 		}
 
 		private ResourceLocation asPath(String name)

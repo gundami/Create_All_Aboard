@@ -1,5 +1,10 @@
 package steve_gall.create_all_aboard.common;
 
+import com.simibubi.create.foundation.data.CreateRegistrate;
+import com.simibubi.create.foundation.item.ItemDescription;
+import com.simibubi.create.foundation.item.KineticStats;
+import com.simibubi.create.foundation.item.TooltipModifier;
+import net.createmod.catnip.lang.FontHelper;
 import org.apache.commons.lang3.StringUtils;
 import org.slf4j.Logger;
 
@@ -31,6 +36,8 @@ public class CreateAllAboard
 	public static final String MOD_ID = "create_all_aboard";
 	public static final String MODE_NAME = ModList.get().getModContainerById(CreateAllAboard.MOD_ID).orElse(null).getModInfo().getDisplayName();
 	public static final Logger LOGGER = LogUtils.getLogger();
+    public static final CreateRegistrate REGISTRATE = CreateRegistrate.create(MOD_ID).setTooltipModifierFactory( item ->
+            new ItemDescription.Modifier(item, FontHelper.Palette.STANDARD_CREATE).andThen(TooltipModifier.mapNull(KineticStats.create(item))));
 
 	public CreateAllAboard()
 	{
@@ -38,12 +45,16 @@ public class CreateAllAboard
 		DistExecutor.safeRunWhenOn(Dist.CLIENT, () -> CreateTrainwreckedClient::init);
 
 		IEventBus fml_bus = FMLJavaModLoadingContext.get().getModEventBus();
-		ModBlocks.BLOCKS.register(fml_bus);
+
+        REGISTRATE.registerEventListeners(fml_bus);
+
+        ModCreativeModTabs.TABS.register(fml_bus);
+        ModBlocks.register();
+        ModItems.register();
 		ModBlockEntityTypes.BLOCK_ENTITY_TYPES.register(fml_bus);
-		ModItems.ITEMS.register(fml_bus);
 		ModRecipeTypes.RECIPE_TYPES.register(fml_bus);
 		ModRecipeSerializers.RECIPE_SERIALIZERS.register(fml_bus);
-		ModCreativeModTabs.TABS.register(fml_bus);
+
 
 		IEventBus forge_bus = MinecraftForge.EVENT_BUS;
 

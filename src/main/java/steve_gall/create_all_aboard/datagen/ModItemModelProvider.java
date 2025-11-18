@@ -8,6 +8,7 @@ import net.minecraftforge.client.model.generators.ItemModelProvider;
 import net.minecraftforge.common.data.ExistingFileHelper;
 import net.minecraftforge.registries.ForgeRegistries;
 import steve_gall.create_all_aboard.common.CreateAllAboard;
+import steve_gall.create_all_aboard.common.init.ModBlocks;
 import steve_gall.create_all_aboard.common.init.ModItems;
 
 public class ModItemModelProvider extends ItemModelProvider
@@ -20,7 +21,7 @@ public class ModItemModelProvider extends ItemModelProvider
 	@Override
 	protected void registerModels()
 	{
-		this.getBuilder(name(ModItems.TRAIN_STEAM_ENGINE.get())).parent(getExistingFile(CreateAllAboard.asResource("block/train_steam_engine/item")));
+		this.getBuilder(name(ModBlocks.TRAIN_STEAM_ENGINE.get())).parent(getExistingFile(CreateAllAboard.asResource("block/train_steam_engine/item")));
 	}
 
 	public ItemModelBuilder handheld(ItemLike item)

@@ -12,6 +12,7 @@ import steve_gall.create_all_aboard.client.jei.TrainHeatSourceCategory;
 import steve_gall.create_all_aboard.common.CreateAllAboard;
 import steve_gall.create_all_aboard.common.content.train.Engine;
 import steve_gall.create_all_aboard.common.content.train.TrainHelper;
+import steve_gall.create_all_aboard.common.init.ModBlocks;
 import steve_gall.create_all_aboard.common.init.ModItems;
 import steve_gall.create_all_aboard.common.item.JerrycanItem;
 
@@ -28,9 +29,9 @@ public class ModLanguageProvider extends LanguageProvider
 	@Override
 	protected void addTranslations()
 	{
-		this.add(ModItems.TRAIN_STEAM_ENGINE.get(), "Weathered Steam Engine");
-		this.add(ModItems.TRAIN_STEAM_ENGINE.get().getDescriptionId() + ".tooltip", "Weathered Steam Engine");
-		this.add(ModItems.TRAIN_STEAM_ENGINE.get().getDescriptionId() + ".tooltip.summary", "It's so weathered that it can only be used on trains");
+		this.add(ModBlocks.TRAIN_STEAM_ENGINE.get(), "Weathered Steam Engine");
+		this.add(ModBlocks.TRAIN_STEAM_ENGINE.get().getDescriptionId() + ".tooltip", "Weathered Steam Engine");
+		this.add(ModBlocks.TRAIN_STEAM_ENGINE.get().getDescriptionId() + ".tooltip.summary", "It's so weathered that it can only be used on trains");
 
 		this.add(ModItems.JERRYCAN.get(), "Jerrycan");
 		this.add(ModItems.JERRYCAN.get().getDescriptionId() + ".tooltip", "Jerrycan");

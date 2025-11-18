@@ -1,15 +1,7 @@
 {
   "values": [
     {
-      "id": "createindustry:diesel_engine",
-      "required": false
-    },
-    {
-      "id": "createdieselgenerators:diesel_engine",
-      "required": false
-    },
-    {
-      "id": "createdieselgenerators:large_diesel_engine",
+      "id": "tfmg:large_engine",
       "required": false
     }
   ]
