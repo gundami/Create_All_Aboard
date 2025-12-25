@@ -63,6 +63,7 @@ import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.capability.IFluidHandler;
 import net.minecraftforge.network.PacketDistributor;
 import steve_gall.create_all_aboard.common.CreateAllAboard;
+import steve_gall.create_all_aboard.common.config.CreateTrainwreckedConfig;
 import steve_gall.create_all_aboard.common.content.contraption.MountedStorageManagerExtension;
 import steve_gall.create_all_aboard.common.crafting.CrashBehavior;
 import steve_gall.create_all_aboard.common.crafting.HeatStage;
@@ -930,8 +931,30 @@ public class TrainHelper
 
 	public static float maxSpeedBeforeReduction(Train train)
 	{
-		Double collect = streamAliveEngines(train).collect(Collectors.summingDouble(v -> v.getRecipe().getMaxSpeed()));
-		return (collect != null ? collect.floatValue() : AllConfigs.server().trains.trainTopSpeed.getF()) / 20;
+		List<Engine> engines = streamAliveEngines(train).toList();
+
+		if (engines.isEmpty())
+		{
+			return AllConfigs.server().trains.trainTopSpeed.getF() / 20;
+		}
+
+		// 第一个引擎作为基数
+		float baseSpeed = engines.get(0).getRecipe().getMaxSpeed();
+		float totalSpeed = baseSpeed;
+
+		// 额外引擎乘以比率
+		float speedRatio = CreateTrainwreckedConfig.COMMON.trainSpeedModifier.get().floatValue();
+		for (int i = 1; i < engines.size(); i++)
+		{
+			totalSpeed += engines.get(i).getRecipe().getMaxSpeed() * speedRatio;
+		}
+
+		// 限制最大值
+		float maxSpeedRatio = CreateTrainwreckedConfig.COMMON.trainMaxSpeedModifier.get().floatValue();
+		float maxAllowedSpeed = baseSpeed * maxSpeedRatio;
+		totalSpeed = Math.min(totalSpeed, maxAllowedSpeed);
+
+		return totalSpeed / 20;
 	}
 
 	public static float maxSpeed(Train train)
@@ -947,8 +970,30 @@ public class TrainHelper
 
 	public static float acceleration(Train train)
 	{
-		Double collect = streamAliveEngines(train).collect(Collectors.summingDouble(v -> v.getRecipe().getAcceleration()));
-		return (collect != null ? (float) (collect.doubleValue() * getCarriagesSpeedReductionRatio(train)) : AllConfigs.server().trains.trainAcceleration.getF()) / 400;
+		List<Engine> engines = streamAliveEngines(train).toList();
+
+		if (engines.isEmpty())
+		{
+			return AllConfigs.server().trains.trainAcceleration.getF() / 400;
+		}
+
+		// 第一个引擎作为基数
+		float baseAcceleration = engines.get(0).getRecipe().getAcceleration();
+		float totalAcceleration = baseAcceleration;
+
+		// 额外引擎乘以比率
+		float accelerationRatio = CreateTrainwreckedConfig.COMMON.trainAccelerationModifier.get().floatValue();
+		for (int i = 1; i < engines.size(); i++)
+		{
+			totalAcceleration += engines.get(i).getRecipe().getAcceleration() * accelerationRatio;
+		}
+
+		// 限制最大值
+		float maxAccelerationRatio = CreateTrainwreckedConfig.COMMON.trainMaxAccelerationModifier.get().floatValue();
+		float maxAllowedAcceleration = baseAcceleration * maxAccelerationRatio;
+		totalAcceleration = Math.min(totalAcceleration, maxAllowedAcceleration);
+
+		return (float) (totalAcceleration * getCarriagesSpeedReductionRatio(train)) / 400;
 	}
 
 	public static float deacceleration(Train train)

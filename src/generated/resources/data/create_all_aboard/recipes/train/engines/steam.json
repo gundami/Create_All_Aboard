@@ -1,6 +1,6 @@
 {
   "type": "create_all_aboard:train_engine_type",
-  "acceleration": 0.8333333,
+  "acceleration": 0.5,
   "airCoolingRate": 0.0,
   "blockType": "#create_all_aboard:engines/steam",
   "carriageStressMultiplier": 0.75,
@@ -15,6 +15,6 @@
   "heatCapacity": 0,
   "heatPerFuel": 0.0,
   "limitableByHeat": true,
-  "maxSpeed": 50.0,
+  "maxSpeed": 10.0,
   "overheatedResettingTemp": 0.0
 }

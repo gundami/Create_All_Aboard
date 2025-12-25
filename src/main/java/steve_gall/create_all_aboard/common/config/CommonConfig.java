@@ -23,6 +23,11 @@ public class CommonConfig
 	public final ConfigValue<Integer> jerryCanCapacity;
 	public final ConfigValue<Integer> jerryCanTransfer;
 
+    public final ConfigValue<Float> trainMaxSpeedModifier;
+    public final ConfigValue<Float> trainMaxAccelerationModifier;
+    public final ConfigValue<Float> trainSpeedModifier;
+    public final ConfigValue<Float> trainAccelerationModifier;
+
 	public CommonConfig()
 	{
 		ForgeConfigSpec.Builder builder = new ForgeConfigSpec.Builder();
@@ -42,6 +47,13 @@ public class CommonConfig
 		this.jerryCanCapacity = builder.define("capacity", FluidType.BUCKET_VOLUME * 4);
 		this.jerryCanTransfer = builder.define("transfer", FluidType.BUCKET_VOLUME);
 		builder.pop();
+
+        builder.push("train");
+        this.trainSpeedModifier = builder.define("speed_ratio", 0.1F);
+        this.trainAccelerationModifier = builder.define("acceleration_ratio", 0.1F);
+        this.trainMaxSpeedModifier = builder.define("max_speed_ratio", 1.5F);
+        this.trainMaxAccelerationModifier = builder.define("max_acceleration_ratio", 1.5F);
+        builder.pop();
 
 		this.configSpec = builder.build();
 	}
