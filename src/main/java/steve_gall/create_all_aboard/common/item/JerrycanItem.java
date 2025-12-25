@@ -192,7 +192,23 @@ public class JerrycanItem extends Item
 			{
 				ItemStack item = pPlayer.getItemInHand(pHand);
 				IFluidHandlerItem jerrycan = item.getCapability(ForgeCapabilities.FLUID_HANDLER_ITEM).orElseGet(null);
-				this.move(pPlayer, jerrycan, cce.getCarriage().storage.getFluids());
+				IFluidHandler fluids = null;
+
+				try
+				{
+					fluids = cce.getCarriage().storage.getFluids();
+				}
+				catch (IllegalStateException e)
+				{
+					// MountedStorageManager not initialized
+					return false;
+				}
+
+				if (fluids != null)
+				{
+					this.move(pPlayer, jerrycan, fluids);
+				}
+
 				return true;
 			}
 

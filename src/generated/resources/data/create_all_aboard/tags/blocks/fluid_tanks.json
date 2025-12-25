@@ -1,0 +1,8 @@
+{
+  "replace": false,
+  "values": [
+    "create:fluid_tank",
+    "tfmg:aluminum_fluid_tank",
+    "tfmg:cast_iron_fluid_tank"
+  ]
+}

@@ -98,7 +98,23 @@ public class HeatSource extends TrainPart<TrainHeatSourceRecipe>
 		{
 			for (Carriage carriage : train.carriages)
 			{
-				IItemHandlerModifiable items = carriage.storage.getFuelItems();
+				IItemHandlerModifiable items = null;
+
+				try
+				{
+					items = carriage.storage.getFuelItems();
+				}
+				catch (IllegalStateException e)
+				{
+					// MountedStorageManager not initialized
+					continue;
+				}
+
+				if (items == null)
+				{
+					continue;
+				}
+
 				int slots = items.getSlots();
 
 				for (int slot = 0; slot < slots; slot++)

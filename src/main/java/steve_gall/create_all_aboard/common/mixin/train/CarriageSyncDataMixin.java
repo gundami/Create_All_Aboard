@@ -67,13 +67,27 @@ public abstract class CarriageSyncDataMixin implements CarriageSyncDataExtension
 	@Inject(method = "update", at = @At(value = "TAIL"), cancellable = true)
 	private void update(CarriageContraptionEntity entity, Carriage carriage, CallbackInfo ci)
 	{
-		IFluidHandler fluids = carriage.storage.getFluids();
-		int tanks = fluids.getTanks();
+		IFluidHandler fluids = null;
+
+		try
+		{
+			fluids = carriage.storage.getFluids();
+		}
+		catch (IllegalStateException e)
+		{
+			// MountedStorageManager not initialized
+		}
+
 		this.syncedFluids.clear();
 
-		for (int tank = 0; tank < tanks; tank++)
+		if (fluids != null)
 		{
-			this.syncedFluids.add(new FluidTankData(fluids.getFluidInTank(tank), fluids.getTankCapacity(tank)));
+			int tanks = fluids.getTanks();
+
+			for (int tank = 0; tank < tanks; tank++)
+			{
+				this.syncedFluids.add(new FluidTankData(fluids.getFluidInTank(tank), fluids.getTankCapacity(tank)));
+			}
 		}
 
 		CarriageExtension extension = (CarriageExtension) carriage;

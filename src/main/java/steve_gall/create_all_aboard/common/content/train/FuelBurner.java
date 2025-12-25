@@ -126,7 +126,16 @@ public class FuelBurner
 				for (Carriage carriage : train.carriages)
 				{
 					TrainCargoManager storage = carriage.storage;
-					IFluidHandler fluidStroage = storage.getFluids();
+					IFluidHandler fluidStroage = null;
+
+					try
+					{
+						fluidStroage = storage.getFluids();
+					}
+					catch (IllegalStateException e)
+					{
+						// MountedStorageManager not initialized (client-side rendering)
+					}
 
 					if (fluidStroage == null)
 					{

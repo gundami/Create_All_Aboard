@@ -132,7 +132,22 @@ public class CoolingSystem
 	{
 		for (TrainCargoManager storage : storages)
 		{
-			IItemHandlerModifiable items = storage.getFuelItems();
+			IItemHandlerModifiable items = null;
+
+			try
+			{
+				items = storage.getFuelItems();
+			}
+			catch (IllegalStateException e)
+			{
+				// MountedStorageManager not initialized
+			}
+
+			if (items == null)
+			{
+				continue;
+			}
+
 			int slots = items.getSlots();
 
 			for (int slot = 0; slot < slots; slot++)
@@ -158,7 +173,22 @@ public class CoolingSystem
 	{
 		for (TrainCargoManager storage : storages)
 		{
-			IFluidHandler fluids = storage.getFluids();
+			IFluidHandler fluids = null;
+
+			try
+			{
+				fluids = storage.getFluids();
+			}
+			catch (IllegalStateException e)
+			{
+				// MountedStorageManager not initialized
+			}
+
+			if (fluids == null)
+			{
+				continue;
+			}
+
 			int tanks = fluids.getTanks();
 
 			for (int tank = 0; tank < tanks; tank++)

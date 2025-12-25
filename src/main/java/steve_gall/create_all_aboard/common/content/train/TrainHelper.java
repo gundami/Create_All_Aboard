@@ -45,13 +45,17 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Direction.Axis;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.Style;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.tags.TagKey;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
@@ -96,7 +100,9 @@ public class TrainHelper
 	public static String TRAIN_GOGGLE_FLUID_CAPACITY = CreateAllAboard.translationKey("train_google.fluid_capacity");
 	public static String TRAIN_GOGGLE_FLUID_AMOUNT = CreateAllAboard.translationKey("train_google.fluid_amount");
 
-	public static void assemble(StationBlockEntity self, UUID playerUUID)
+    public static final TagKey<Block> FLUIDTANK_TAG = TagKey.create(Registries.BLOCK, new ResourceLocation(CreateAllAboard.MOD_ID,"fluid_tanks"));
+
+    public static void assemble(StationBlockEntity self, UUID playerUUID)
 	{
 		self.refreshAssemblyInfo();
 
@@ -302,10 +308,11 @@ public class TrainHelper
 				return;
 			}
 
-			Map<BlockPos, MountedFluidStorage> fluids = (((MountedStorageManagerAccessor) ((ContraptionAccessor) contraption).getStorage()).getFluids()).storages;
-
-			if (fluids.size() > 0)
-			{
+			//Map<BlockPos, MountedFluidStorage> fluids = contraption.entity.getContraption().getStorage().getFluids().storages;
+            boolean hasFluidTank = contraption.getBlocks().values().stream().anyMatch(sbi -> sbi.state().is(FLUIDTANK_TAG));
+			//if (fluids.size() > 0)
+            if (hasFluidTank)
+            {
 				boolean hasFluidInterface = contraption.getBlocks().values().stream().anyMatch(sbi -> sbi.state().getBlock() == AllBlocks.PORTABLE_FLUID_INTERFACE.get());
 
 				if (hasFluidInterface)
