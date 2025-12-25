@@ -11,6 +11,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import com.simibubi.create.content.contraptions.ContraptionHandlerClient;
+import com.simibubi.create.content.equipment.goggles.GogglesItem;
 import com.simibubi.create.content.trains.entity.CarriageContraptionEntity;
 import com.simibubi.create.content.trains.entity.Train;
 import com.simibubi.create.content.trains.entity.TrainRelocator;
@@ -47,6 +48,13 @@ public abstract class TrainRelocatorMixin
 		if (train != null)
 		{
 			Minecraft mc = Minecraft.getInstance();
+
+			// 检查玩家是否戴了护目镜
+			if (!GogglesItem.isWearingGoggles(mc.player))
+			{
+				return;
+			}
+
 			Couple<Vec3> rayInputs = ContraptionHandlerClient.getRayInputs(mc.player);
 			Vec3 origin = rayInputs.getFirst();
 			Vec3 target = rayInputs.getSecond();
