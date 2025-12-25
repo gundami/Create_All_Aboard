@@ -27,6 +27,7 @@ public class CommonConfig
     public final ConfigValue<Float> trainMaxAccelerationModifier;
     public final ConfigValue<Float> trainSpeedModifier;
     public final ConfigValue<Float> trainAccelerationModifier;
+    public final ConfigValue<Integer> electricTrainCapacity;
 
 	public CommonConfig()
 	{
@@ -53,6 +54,7 @@ public class CommonConfig
         this.trainAccelerationModifier = builder.define("acceleration_ratio", 0.1F);
         this.trainMaxSpeedModifier = builder.define("max_speed_ratio", 1.5F);
         this.trainMaxAccelerationModifier = builder.define("max_acceleration_ratio", 1.5F);
+        this.electricTrainCapacity = builder.define("electric_train_capacity", 200000);
         builder.pop();
 
 		this.configSpec = builder.build();

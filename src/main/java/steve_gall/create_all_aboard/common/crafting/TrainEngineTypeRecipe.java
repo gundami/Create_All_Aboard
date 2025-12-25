@@ -37,6 +37,7 @@ public class TrainEngineTypeRecipe implements SerializableRecipe<Container>, Non
 	private final double airCoolingRate;
 	private final double overheatedResettingTemp;
 	private final CrashBehavior crashBehavior;
+	private final boolean isElectric;
 
 	private final String translationKey;
 	private Component displayName;
@@ -59,6 +60,7 @@ public class TrainEngineTypeRecipe implements SerializableRecipe<Container>, Non
 		this.airCoolingRate = builder.airCoolingRate();
 		this.overheatedResettingTemp = builder.overheatedResettingTemp();
 		this.crashBehavior = builder.crashBehavior();
+		this.isElectric = builder.isElectric();
 
 		this.translationKey = "engine_type." + id.getNamespace() + "." + id.getPath().replace('/', '.');
 		this.blocks = this.blockTypes.stream().map(ItemTagEntry::toIngredient).toList();
@@ -227,6 +229,7 @@ public class TrainEngineTypeRecipe implements SerializableRecipe<Container>, Non
 		pJson.addProperty("heatPerFuel", this.getHeatPerFuel());
 		pJson.addProperty("airCoolingRate", this.getAirCoolingRate());
 		pJson.addProperty("overheatedResettingTemp", this.getOverheatedResettingTemp());
+		pJson.addProperty("isElectric", this.isElectric());
 		CrashBehavior crashBehavior = this.getCrashBehavior();
 
 		if (crashBehavior.getExplosionRadius() > 0.0F)
@@ -251,6 +254,7 @@ public class TrainEngineTypeRecipe implements SerializableRecipe<Container>, Non
 		pBuffer.writeDouble(this.getHeatPerFuel());
 		pBuffer.writeDouble(this.getAirCoolingRate());
 		pBuffer.writeDouble(this.getOverheatedResettingTemp());
+		pBuffer.writeBoolean(this.isElectric());
 		this.getCrashBehavior().toNetwork(pBuffer);
 	}
 
@@ -340,6 +344,11 @@ public class TrainEngineTypeRecipe implements SerializableRecipe<Container>, Non
 		return this.crashBehavior;
 	}
 
+	public boolean isElectric()
+	{
+		return this.isElectric;
+	}
+
 	public static class Serializer extends SimpleRecipeSerializer<TrainEngineTypeRecipe, Builder<?>>
 	{
 		@Override
@@ -372,6 +381,7 @@ public class TrainEngineTypeRecipe implements SerializableRecipe<Container>, Non
 		private double airCoolingRate = 0.0D;
 		private double overheatedResettingTemp = 0.0D;
 		private CrashBehavior crashBehavior = new CrashBehavior.Builder().build();
+		private boolean isElectric = false;
 
 		public Builder()
 		{
@@ -392,6 +402,7 @@ public class TrainEngineTypeRecipe implements SerializableRecipe<Container>, Non
 			this.heatPerFuel(GsonHelper.getAsDouble(pJson, "heatPerFuel"));
 			this.airCoolingRate(GsonHelper.getAsDouble(pJson, "airCoolingRate"));
 			this.overheatedResettingTemp(GsonHelper.getAsDouble(pJson, "overheatedResettingTemp"));
+			this.isElectric(GsonHelper.getAsBoolean(pJson, "isElectric", false));
 
 			JsonObject jcrashBehavior = GsonHelper.getAsJsonObject(pJson, "crashBehavior", null);
 
@@ -416,6 +427,7 @@ public class TrainEngineTypeRecipe implements SerializableRecipe<Container>, Non
 			this.heatPerFuel(pBuffer.readDouble());
 			this.airCoolingRate(pBuffer.readDouble());
 			this.overheatedResettingTemp(pBuffer.readDouble());
+			this.isElectric(pBuffer.readBoolean());
 			this.crashBehavior(new CrashBehavior(pBuffer));
 		}
 
@@ -565,6 +577,17 @@ public class TrainEngineTypeRecipe implements SerializableRecipe<Container>, Non
 		public T crashBehavior(CrashBehavior crashBehavior)
 		{
 			this.crashBehavior = crashBehavior;
+			return (T) this;
+		}
+
+		public boolean isElectric()
+		{
+			return this.isElectric;
+		}
+
+		public T isElectric(boolean isElectric)
+		{
+			this.isElectric = isElectric;
 			return (T) this;
 		}
 

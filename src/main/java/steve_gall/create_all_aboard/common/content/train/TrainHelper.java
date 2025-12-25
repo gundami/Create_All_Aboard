@@ -41,6 +41,7 @@ import com.simibubi.create.foundation.advancement.AllAdvancements;
 import com.simibubi.create.foundation.utility.CreateLang;
 import com.simibubi.create.infrastructure.config.AllConfigs;
 
+import de.mrjulsen.paw.registry.ModBlocks;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -249,6 +250,7 @@ public class TrainHelper
 		List<HeatSource> assemblingHeatSources = new ArrayList<>();
 		boolean atLeastOneForwardControls = false;
 		long totalBlocks = 0L;
+		int carriagesHavingPantographs = 0;
 
 		for (int bogeyIndex = 0; bogeyIndex < bogeyCount; bogeyIndex++)
 		{
@@ -309,9 +311,8 @@ public class TrainHelper
 				return;
 			}
 
-			//Map<BlockPos, MountedFluidStorage> fluids = contraption.entity.getContraption().getStorage().getFluids().storages;
+			// 检查流体罐和流体接口（用于液体燃料引擎）
             boolean hasFluidTank = contraption.getBlocks().values().stream().anyMatch(sbi -> sbi.state().is(FLUIDTANK_TAG));
-			//if (fluids.size() > 0)
             if (hasFluidTank)
             {
 				boolean hasFluidInterface = contraption.getBlocks().values().stream().anyMatch(sbi -> sbi.state().getBlock() == AllBlocks.PORTABLE_FLUID_INTERFACE.get());
@@ -320,7 +321,13 @@ public class TrainHelper
 				{
 					carriagesHavingTanksInterfaces++;
 				}
+			}
 
+			// 检查 Pantograph（用于电力引擎）
+			boolean hasPantograph = contraption.getBlocks().values().stream().anyMatch(sbi -> sbi.state().getBlock() == ModBlocks.PANTOGRAPH.get());
+			if (hasPantograph)
+			{
+				carriagesHavingPantographs++;
 			}
 
 			totalBlocks += contraption.getBlocks().size();
@@ -373,9 +380,21 @@ public class TrainHelper
 			}
 		}
 
-		if (carriagesHavingTanksInterfaces == 0)
+		// 检查引擎类型并验证相应的接口
+		boolean hasElectricEngine = assemblingEngines.stream().anyMatch(e -> e.getRecipe().isElectric());
+		boolean hasFluidEngine = assemblingEngines.stream().anyMatch(e -> !e.getRecipe().isElectric());
+
+		// 如果有液体燃料引擎，需要流体接口
+		if (hasFluidEngine && carriagesHavingTanksInterfaces == 0)
 		{
 			accessor.invokeException(new AssemblyException(Component.translatable(TRAIN_ASSEMBLEY_NO_FLUID_INTERFACES, AllBlocks.FLUID_TANK.asStack().getHoverName(), AllBlocks.PORTABLE_FLUID_INTERFACE.asStack().getHoverName())), contraptions.size() + 1);
+			return;
+		}
+
+		// 如果有电力引擎，需要 Pantograph
+		if (hasElectricEngine && carriagesHavingPantographs == 0)
+		{
+			accessor.invokeException(new AssemblyException(Component.translatable("train_assembly.no_pantographs", ModBlocks.PANTOGRAPH.asStack().getHoverName())), contraptions.size() + 1);
 			return;
 		}
 
@@ -770,7 +789,6 @@ public class TrainHelper
 
 			HeatState heatState = getHeatState(train);
 			Map<TrainEngineTypeRecipe, EngineSpeedPlan> plan = makeEngineSpeedPlan(train, speed * 20.0D, heatState);
-			double reductionRatio = getCarriagesSpeedReductionRatio(train);
 			double targetSpeed = 0.0D;
 			boolean reverse = speed < 0;
 
@@ -785,7 +803,9 @@ public class TrainHelper
 				for (Engine engine : engines)
 				{
 					engine.onFuelBurned(fuel, eachSpeed, reverse, heatState.level());
-					targetSpeed += engine.getSpeed() * reductionRatio;
+					// 引擎速度不再受车厢数量减速影响
+					// 车厢重量已通过燃料消耗和方块数量限制体现
+					targetSpeed += engine.getSpeed();
 				}
 
 			}
@@ -815,17 +835,50 @@ public class TrainHelper
 
 	public static Map<TrainEngineTypeRecipe, EngineSpeedPlan> makeEngineSpeedPlan(Train train, double speed, HeatState heatState)
 	{
-		double maxSpeed = maxSpeed(train) * 20.0D;
-		double speedRatio = Math.abs(speed) / maxSpeed;
+		double absSpeed = Math.abs(speed);
 		Map<TrainEngineTypeRecipe, Double> speedPlans = new HashMap<>();
 		Map<TrainEngineTypeRecipe, EngineSpeedPlan> speedPredict = new HashMap<>();
 		Map<TrainEngineTypeRecipe, List<Engine>> engineMap = streamAliveEngines(train).collect(Collectors.groupingBy(Engine::getRecipe));
 
+		// 计算每种引擎对总速度的贡献
+		List<Engine> allEngines = streamAliveEngines(train).toList();
+		double totalContribution = 0.0D;
+		Map<TrainEngineTypeRecipe, Double> recipeContributions = new HashMap<>();
+
+		if (!allEngines.isEmpty())
+		{
+			float speedModifier = CreateTrainwreckedConfig.COMMON.trainSpeedModifier.get().floatValue();
+
+			// 第一个引擎100%贡献
+			TrainEngineTypeRecipe firstRecipe = allEngines.get(0).getRecipe();
+			double firstContribution = firstRecipe.getMaxSpeed();
+			totalContribution = firstContribution;
+			recipeContributions.put(firstRecipe, recipeContributions.getOrDefault(firstRecipe, 0.0D) + firstContribution);
+
+			// 其他引擎按比率贡献
+			for (int i = 1; i < allEngines.size(); i++)
+			{
+				TrainEngineTypeRecipe recipe = allEngines.get(i).getRecipe();
+				double contribution = recipe.getMaxSpeed() * speedModifier;
+				totalContribution += contribution;
+				recipeContributions.put(recipe, recipeContributions.getOrDefault(recipe, 0.0D) + contribution);
+			}
+		}
+
+		// 根据贡献比例分配目标速度
 		for (Entry<TrainEngineTypeRecipe, List<Engine>> entry : engineMap.entrySet())
 		{
 			TrainEngineTypeRecipe recipe = entry.getKey();
 			List<Engine> engines = entry.getValue();
-			speedPlans.put(recipe, speedRatio * recipe.getMaxSpeed());
+
+			// 计算这种引擎的总贡献占比，然后按引擎数量平均分配速度
+			double recipeContribution = recipeContributions.getOrDefault(recipe, (double)recipe.getMaxSpeed());
+			double contributionRatio = totalContribution > 0 ? recipeContribution / totalContribution : 0;
+			// 分配给这类引擎的总速度 = 目标速度 * 贡献占比
+			// 每个引擎的速度 = 总速度 / 引擎数量
+			double allocatedSpeed = absSpeed * contributionRatio / engines.size();
+
+			speedPlans.put(recipe, allocatedSpeed);
 			speedPredict.put(recipe, new EngineSpeedPlan(engines, new FuelBurning(false, 0.0D, 0.0D), 0.0D));
 		}
 
@@ -905,10 +958,24 @@ public class TrainHelper
 
 		if (speed > 0.0D)
 		{
-			List<FluidTagEntry> fuelType = recipe.getFuelTypes();
-			double totalBurned = ((TrainExtension) train).getFuelBurner().burn(train, fuelType, totalToBurn, simulate);
-			double eachBurned = totalBurned / engineCount;
-			return new FuelBurning(true, eachToBurn, eachBurned);
+			// 电力引擎使用电力
+			if (recipe.isElectric())
+			{
+				// 电力消耗（以 FE 为单位）
+				int totalEnergyToConsume = (int) Math.ceil(totalToBurn);
+				int totalEnergyConsumed = ((TrainExtension) train).getElectricityStorage().consume(totalEnergyToConsume, simulate);
+				double totalBurned = totalEnergyConsumed;
+				double eachBurned = totalBurned / engineCount;
+				return new FuelBurning(true, eachToBurn, eachBurned);
+			}
+			// 液体燃料引擎
+			else
+			{
+				List<FluidTagEntry> fuelType = recipe.getFuelTypes();
+				double totalBurned = ((TrainExtension) train).getFuelBurner().burn(train, fuelType, totalToBurn, simulate);
+				double eachBurned = totalBurned / engineCount;
+				return new FuelBurning(true, eachToBurn, eachBurned);
+			}
 		}
 		else
 		{
@@ -959,8 +1026,9 @@ public class TrainHelper
 
 	public static float maxSpeed(Train train)
 	{
-		float original = maxSpeedBeforeReduction(train);
-		return (float) Math.max(original * getCarriagesSpeedReductionRatio(train), 0.0F);
+		// 最高速度不应该受车厢数量影响
+		// 车厢数量通过燃料消耗和方块数量限制来间接影响能否达到最高速度
+		return maxSpeedBeforeReduction(train);
 	}
 
 	public static float maxTurnSpeed(Train train)
@@ -993,22 +1061,53 @@ public class TrainHelper
 		float maxAllowedAcceleration = baseAcceleration * maxAccelerationRatio;
 		totalAcceleration = Math.min(totalAcceleration, maxAllowedAcceleration);
 
-		return (float) (totalAcceleration * getCarriagesSpeedReductionRatio(train)) / 400;
+		// 加速度不应该受车厢数量的简单减速影响
+		// 车厢数量通过燃料消耗和方块数量限制来间接影响加速能力
+		return totalAcceleration / 400;
 	}
 
 	public static float deacceleration(Train train)
 	{
-		Double collect = streamEngines(train).collect(Collectors.summingDouble(v -> v.getRecipe().getAcceleration()));
+		// 获取基础减速度（使用所有引擎的平均加速度）
+		List<Engine> allEngines = streamEngines(train).toList();
+		float baseDeceleration;
 
-		if (collect != null)
+		if (allEngines.isEmpty())
 		{
-			return Math.max(collect.floatValue(), AllConfigs.server().trains.trainAcceleration.getF()) / 400;
+			baseDeceleration = AllConfigs.server().trains.trainAcceleration.getF();
 		}
 		else
 		{
-			return AllConfigs.server().trains.trainAcceleration.getF() / 400;
+			// 计算所有引擎的平均加速度作为基础减速度
+			double sumAcceleration = 0;
+			for (Engine engine : allEngines)
+			{
+				sumAcceleration += engine.getRecipe().getAcceleration();
+			}
+			baseDeceleration = (float) (sumAcceleration / allEngines.size());
 		}
 
+		// 获取全车方块数量
+		int totalBlocks = getCarriagesTotalBlockCount(train);
+
+		// 基于方块数量计算减速系数
+		// 公式: deceleration = baseDecel / (1 + totalBlocks / threshold)
+		// threshold = 2000 针对大型列车（2000-3000方块）优化
+		// - 2000方块: 减速度为基础的50%
+		// - 3000方块: 减速度为基础的40%
+		// - 4000方块: 减速度为基础的33%
+		float threshold = 2000.0F;
+		float massReductionFactor = 1.0F / (1.0F + (totalBlocks / threshold));
+
+		// 应用质量影响，方块越多减速越慢
+		float adjustedDeceleration = baseDeceleration * massReductionFactor;
+
+		// 设置最小减速度，防止超重列车完全刹不住
+		// 至少保持基础减速度的25%
+		float minDeceleration = baseDeceleration * 0.25F;
+		adjustedDeceleration = Math.max(adjustedDeceleration, minDeceleration);
+
+		return adjustedDeceleration / 400;
 	}
 
 	public static void addToGoggleTooltip(Train train, List<Component> tooltip, boolean isPlayerSneaking, CarriageContraptionEntity carriageContraptionEntity, BlockHitResult carriageContraptionRayTraceResult)
@@ -1045,6 +1144,25 @@ public class TrainHelper
         CreateLang.builder().add(Component.translatable(TRAIN_GOGGLE_TRAIN_INFO)).forGoggles(tooltip);
         CreateLang.builder().add(Component.translatable(TRAIN_GOGGLE_TRAIN_SPEED, speedComponent, maxSpeedComponent)).style(ChatFormatting.GRAY).forGoggles(tooltip, 1);
         CreateLang.builder().add(Component.translatable(TRAIN_GOGGLE_TRAIN_BLOCKS, blocksComponent, blocksLimitComponent)).style(ChatFormatting.GRAY).forGoggles(tooltip, 1);
+
+		// 显示电力存储信息
+		ElectricityStorage electricityStorage = ((TrainExtension) train).getElectricityStorage();
+		if (electricityStorage.getCapacity() > 0)
+		{
+			int stored = electricityStorage.getStored();
+			int capacity = electricityStorage.getCapacity();
+			double percentage = electricityStorage.getStoredPercentage() * 100;
+			MutableComponent energyComponent = Component.literal(NumberHelper.format(stored) + " FE").withStyle(ChatFormatting.GOLD);
+			MutableComponent capacityComponent = Component.literal(NumberHelper.format(capacity) + " FE").withStyle(ChatFormatting.DARK_GRAY);
+			MutableComponent percentageComponent = Component.literal(NumberHelper.format(percentage, 1) + "%").withStyle(ChatFormatting.AQUA);
+			tooltip.add(Component.literal(" Energy: ").withStyle(ChatFormatting.GRAY)
+				.append(energyComponent)
+				.append(Component.literal(" / ").withStyle(ChatFormatting.DARK_GRAY))
+				.append(capacityComponent)
+				.append(Component.literal(" (").withStyle(ChatFormatting.DARK_GRAY))
+				.append(percentageComponent)
+				.append(Component.literal(")").withStyle(ChatFormatting.DARK_GRAY)));
+		}
 
 		if (heatState.sources() > 0)
 		{

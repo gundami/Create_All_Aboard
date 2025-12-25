@@ -16,5 +16,6 @@
   "heatPerFuel": 0.0,
   "limitableByHeat": true,
   "maxSpeed": 10.0,
-  "overheatedResettingTemp": 0.0
+  "overheatedResettingTemp": 0.0,
+  "isElectric": false
 }

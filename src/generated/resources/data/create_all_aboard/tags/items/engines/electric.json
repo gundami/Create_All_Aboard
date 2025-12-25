@@ -1,0 +1,8 @@
+{
+  "values": [
+    {
+      "id": "powergrid:electric_motor",
+      "required": false
+    }
+  ]
+}

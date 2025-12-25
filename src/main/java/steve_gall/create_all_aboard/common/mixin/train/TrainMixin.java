@@ -18,6 +18,7 @@ import com.simibubi.create.content.trains.graph.TrackGraph;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.level.Level;
 import steve_gall.create_all_aboard.common.content.train.CoolingSystem;
+import steve_gall.create_all_aboard.common.content.train.ElectricityStorage;
 import steve_gall.create_all_aboard.common.content.train.FuelBurner;
 import steve_gall.create_all_aboard.common.content.train.TrainExtension;
 import steve_gall.create_all_aboard.common.content.train.TrainHelper;
@@ -29,6 +30,8 @@ public abstract class TrainMixin implements TrainExtension
 	private FuelBurner fuelBurner = new FuelBurner();
 	@Unique
 	private CoolingSystem coolingSystem = new CoolingSystem();
+	@Unique
+	private ElectricityStorage electricityStorage = new ElectricityStorage();
 
 	@Unique
 	private float approachAccelerationMod = 0.0F;
@@ -103,6 +106,7 @@ public abstract class TrainMixin implements TrainExtension
 		TrainExtension extension = (TrainExtension) cir.getReturnValue();
 		extension.getFuelBurner().readNbt(tag.getCompound("fuelBurner"));
 		extension.getCoolingSystem().read(tag.getCompound("coolingSystem"));
+		extension.getElectricityStorage().readNbt(tag.getCompound("electricityStorage"));
 	}
 
 	@Inject(method = "write", at = @At(value = "TAIL"), cancellable = true)
@@ -111,6 +115,7 @@ public abstract class TrainMixin implements TrainExtension
 		CompoundTag tag = cir.getReturnValue();
 		tag.put("fuelBurner", this.getFuelBurner().writeNbt());
 		tag.put("coolingSystem", this.getCoolingSystem().write());
+		tag.put("electricityStorage", this.getElectricityStorage().writeNbt());
 	}
 
 	@Inject(method = "canDisassemble", at = @At(value = "TAIL"), cancellable = true)
@@ -141,6 +146,13 @@ public abstract class TrainMixin implements TrainExtension
 	public CoolingSystem getCoolingSystem()
 	{
 		return this.coolingSystem;
+	}
+
+	@Override
+	@Unique
+	public ElectricityStorage getElectricityStorage()
+	{
+		return this.electricityStorage;
 	}
 
 	@Override

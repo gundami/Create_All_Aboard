@@ -6,6 +6,8 @@ public interface TrainExtension
 
 	CoolingSystem getCoolingSystem();
 
+	ElectricityStorage getElectricityStorage();
+
 	void setApproachAccelerationMod(float accelerationMod);
 
 	float getApproachAccelerationMod();
