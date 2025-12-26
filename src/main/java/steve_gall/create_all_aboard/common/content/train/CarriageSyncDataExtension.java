@@ -12,5 +12,7 @@ public interface CarriageSyncDataExtension
 
 	TrainPartsSyncData<HeatSource> getHeatSourceData();
 
+	ElectricityStorage getElectricityStorage();
+
 	double getTrainSpeed();
 }

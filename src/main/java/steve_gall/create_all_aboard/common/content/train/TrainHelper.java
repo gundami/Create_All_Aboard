@@ -41,7 +41,6 @@ import com.simibubi.create.foundation.advancement.AllAdvancements;
 import com.simibubi.create.foundation.utility.CreateLang;
 import com.simibubi.create.infrastructure.config.AllConfigs;
 
-import de.mrjulsen.paw.registry.ModBlocks;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -63,6 +62,7 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.capability.IFluidHandler;
 import net.minecraftforge.network.PacketDistributor;
+import net.minecraftforge.registries.ForgeRegistries;
 import steve_gall.create_all_aboard.common.CreateAllAboard;
 import steve_gall.create_all_aboard.common.config.CreateTrainwreckedConfig;
 import steve_gall.create_all_aboard.common.content.contraption.MountedStorageManagerExtension;
@@ -76,6 +76,8 @@ import steve_gall.create_all_aboard.common.mixin.train.StationBlockEntityAccesso
 import steve_gall.create_all_aboard.common.util.CompareUtil;
 import steve_gall.create_all_aboard.common.util.FluidTagEntry;
 import steve_gall.create_all_aboard.common.util.NumberHelper;
+
+import static steve_gall.create_all_aboard.common.CreateAllAboard.LOGGER;
 
 public class TrainHelper
 {
@@ -101,6 +103,8 @@ public class TrainHelper
 	public static String TRAIN_GOGGLE_ENGINE_OVERHEATEDS = CreateAllAboard.translationKey("train_google.engine_overheateds");
 	public static String TRAIN_GOGGLE_FLUID_CAPACITY = CreateAllAboard.translationKey("train_google.fluid_capacity");
 	public static String TRAIN_GOGGLE_FLUID_AMOUNT = CreateAllAboard.translationKey("train_google.fluid_amount");
+	public static String TRAIN_GOGGLE_ELECTRICITY_INFO = CreateAllAboard.translationKey("train_google.electricity_info");
+	public static String TRAIN_GOGGLE_ELECTRICITY_STORED = CreateAllAboard.translationKey("train_google.electricity_stored");
 
     public static final TagKey<Block> FLUIDTANK_TAG = TagKey.create(Registries.BLOCK, new ResourceLocation(CreateAllAboard.MOD_ID,"fluid_tanks"));
 
@@ -324,15 +328,22 @@ public class TrainHelper
 			}
 
 			// 检查 Pantograph（用于电力引擎）
-			boolean hasPantograph = contraption.getBlocks().values().stream().anyMatch(sbi -> sbi.state().getBlock() == ModBlocks.PANTOGRAPH.get());
+			boolean hasPantograph = contraption.getBlocks().values().stream().anyMatch(sbi -> new ResourceLocation("pantographsandwires", "pantograph").equals(ForgeRegistries.BLOCKS.getKey(sbi.state().getBlock())));
+
+			// 如果有 Pantograph，设置组装时的电力容量
 			if (hasPantograph)
 			{
 				carriagesHavingPantographs++;
+				CarriageContraptionExtension contraptionExtension = (CarriageContraptionExtension) contraption;
+				int capacity = CreateTrainwreckedConfig.COMMON.electricTrainCapacity.get();
+				LOGGER.warn("[Train Assembly] Setting assembled electricity capacity: " + capacity + " for contraption with pantograph");
+				contraptionExtension.setAssembledElectricityCapacity(capacity);
 			}
 
 			totalBlocks += contraption.getBlocks().size();
 			contraptions.add(contraption);
-			carriages.add(new Carriage(firstBogey, secondBogey, bogeySpacing));
+			Carriage carriage = new Carriage(firstBogey, secondBogey, bogeySpacing);
+			carriages.add(carriage);
 		}
 
 		if (!atLeastOneForwardControls)
@@ -394,7 +405,7 @@ public class TrainHelper
 		// 如果有电力引擎，需要 Pantograph
 		if (hasElectricEngine && carriagesHavingPantographs == 0)
 		{
-			accessor.invokeException(new AssemblyException(Component.translatable("train_assembly.no_pantographs", ModBlocks.PANTOGRAPH.asStack().getHoverName())), contraptions.size() + 1);
+			accessor.invokeException(new AssemblyException(Component.translatable("train_assembly.no_pantographs", Component.translatable("block.pantographsandwires.pantograph"))), contraptions.size() + 1);
 			return;
 		}
 
@@ -424,6 +435,13 @@ public class TrainHelper
 			CarriageExtension carriageExtension = (CarriageExtension) carriage;
 			carriageExtension.getEngines().addAll(contraptionExtension.getAssembledEngines());
 			carriageExtension.getHeatSources().addAll(contraptionExtension.getAssembledHeatSources());
+
+			// 转移电力容量（和 Engine、HeatSource 一样）
+			int electricityCapacity = contraptionExtension.getAssembledElectricityCapacity();
+			if (electricityCapacity > 0)
+			{
+				carriageExtension.getElectricityStorage().setCapacity(electricityCapacity);
+			}
 		}
 
 		GlobalStation station = self.getStation();
@@ -656,7 +674,22 @@ public class TrainHelper
 			TrainEngineTypeRecipe recipe = entry.getKey();
 			int engineCount = entry.getValue().engines().size();
 			FuelBurning fuel = entry.getValue().fuel();
-			maxBlocksPerCarriage += fuel.isUsed() ? recipe.getMaxBlockCountPerCarriage() * engineCount : 0.0D;
+
+			// 对于电力引擎，即使不在消耗电力时也应该计算最大方块数
+			// 只要列车有电力容量就算作可用
+			boolean canProvideBlocks = false;
+			if (recipe.isElectric())
+			{
+				// 检查列车是否有电力容量
+				canProvideBlocks = getTotalElectricityCapacity(train) > 0;
+			}
+			else
+			{
+				// 液体燃料引擎：检查是否正在消耗燃料
+				canProvideBlocks = fuel.isUsed();
+			}
+
+			maxBlocksPerCarriage += canProvideBlocks ? recipe.getMaxBlockCountPerCarriage() * engineCount : 0.0D;
 		}
 
 		return getCarriagBlockLimit(train, maxBlocksPerCarriage);
@@ -691,7 +724,19 @@ public class TrainHelper
 			FuelBurning fuel = enginePlan.fuel();
 
 			planedDelta += fuel.getUsedRatio() * recipe.getAcceleration() * engineCount;
-			maxBlocksPerCarriage += fuel.isUsed() ? recipe.getMaxBlockCountPerCarriage() * engineCount : 0;
+
+			// 对于电力引擎，即使不在消耗电力时也应该计算最大方块数
+			boolean canProvideBlocks = false;
+			if (recipe.isElectric())
+			{
+				canProvideBlocks = getTotalElectricityCapacity(train) > 0;
+			}
+			else
+			{
+				canProvideBlocks = fuel.isUsed();
+			}
+
+			maxBlocksPerCarriage += canProvideBlocks ? recipe.getMaxBlockCountPerCarriage() * engineCount : 0;
 		}
 
 		planedDelta /= 400.0D;
@@ -790,7 +835,8 @@ public class TrainHelper
 			HeatState heatState = getHeatState(train);
 			Map<TrainEngineTypeRecipe, EngineSpeedPlan> plan = makeEngineSpeedPlan(train, speed * 20.0D, heatState);
 			double targetSpeed = 0.0D;
-			boolean reverse = speed < 0;
+			// 使用train.targetSpeed判断方向
+			boolean reverse = train.targetSpeed < 0;
 
 			for (Entry<TrainEngineTypeRecipe, EngineSpeedPlan> pair : plan.entrySet())
 			{
@@ -956,16 +1002,18 @@ public class TrainHelper
 		double totalToBurn = recipe.getFuelUsage(speed, heatLevel) / 20.0D * engineCount;
 		double eachToBurn = totalToBurn / engineCount;
 
-		if (speed > 0.0D)
+		// 速度大于阈值时才消耗燃料（电力或液体燃料都一样）
+		// speed 是计划速度，可能因为列车在轨道末端而无法实现
+		// 因此同时检查列车实际速度，如果实际速度接近0（卡住），不消耗燃料
+		if (Math.abs(speed) > 0.001D)
 		{
 			// 电力引擎使用电力
 			if (recipe.isElectric())
 			{
-				// 电力消耗（以 FE 为单位）
+				// 电力消耗（以 FE 为单位）- 从所有车厢的电力存储中消耗
 				int totalEnergyToConsume = (int) Math.ceil(totalToBurn);
-				int totalEnergyConsumed = ((TrainExtension) train).getElectricityStorage().consume(totalEnergyToConsume, simulate);
-				double totalBurned = totalEnergyConsumed;
-				double eachBurned = totalBurned / engineCount;
+				int totalEnergyConsumed = consumeElectricityFromAllCarriages(train, totalEnergyToConsume, simulate);
+				double eachBurned = (double) totalEnergyConsumed / engineCount;
 				return new FuelBurning(true, eachToBurn, eachBurned);
 			}
 			// 液体燃料引擎
@@ -982,6 +1030,100 @@ public class TrainHelper
 			return new FuelBurning(false, eachToBurn, 0.0D);
 		}
 
+	}
+
+	/**
+	 * 从所有车厢的电力存储中消耗电力
+	 * @param train 列车
+	 * @param amount 需要消耗的电力总量
+	 * @param simulate 是否模拟（true=不实际消耗）
+	 * @return 实际消耗的电力总量
+	 */
+	public static int consumeElectricityFromAllCarriages(Train train, int amount, boolean simulate)
+	{
+		int remaining = amount;
+		int totalConsumed = 0;
+
+		// 遍历所有车厢，从每个车厢的电力存储中消耗
+		for (Carriage carriage : train.carriages)
+		{
+			if (remaining <= 0)
+				break;
+
+			CarriageExtension extension = (CarriageExtension) carriage;
+			ElectricityStorage storage = extension.getElectricityStorage();
+
+			int consumed = storage.consume(remaining, simulate);
+			totalConsumed += consumed;
+			remaining -= consumed;
+		}
+
+		return totalConsumed;
+	}
+
+	/**
+	 * 给所有车厢的电力存储充电
+	 * @param train 列车
+	 * @param amount 需要充入的电力总量 (FE)
+	 * @param simulate 是否模拟（true=不实际充电）
+	 * @return 实际充入的电力总量
+	 */
+	public static int chargeElectricityToAllCarriages(Train train, int amount, boolean simulate)
+	{
+		int remaining = amount;
+		int totalCharged = 0;
+
+		// 遍历所有车厢，给每个车厢的电力存储充电
+		for (Carriage carriage : train.carriages)
+		{
+			if (remaining <= 0)
+				break;
+
+			CarriageExtension extension = (CarriageExtension) carriage;
+			ElectricityStorage storage = extension.getElectricityStorage();
+
+			int charged = storage.charge(remaining, simulate);
+			totalCharged += charged;
+			remaining -= charged;
+		}
+
+		return totalCharged;
+	}
+
+	/**
+	 * 获取列车所有车厢的总电力容量
+	 * @param train 列车
+	 * @return 总电力容量 (FE)
+	 */
+	public static int getTotalElectricityCapacity(Train train)
+	{
+		int totalCapacity = 0;
+
+		for (Carriage carriage : train.carriages)
+		{
+			CarriageExtension extension = (CarriageExtension) carriage;
+			totalCapacity += extension.getElectricityStorage().getCapacity();
+		}
+
+		return totalCapacity;
+	}
+
+	/**
+	 * 获取列车所有车厢的总存储电力
+	 * @param train 列车
+	 * @return 总存储电力 (FE)
+	 */
+	public static int getTotalElectricityStored(Train train)
+	{
+		int totalStored = 0;
+
+		for (Carriage carriage : train.carriages)
+		{
+			CarriageExtension extension = (CarriageExtension) carriage;
+			totalStored += extension.getElectricityStorage().getStored();
+		}
+
+		return totalStored;
 	}
 
 	public static double getCarriagesSpeedReductionRatio(Train train)
@@ -1145,23 +1287,32 @@ public class TrainHelper
         CreateLang.builder().add(Component.translatable(TRAIN_GOGGLE_TRAIN_SPEED, speedComponent, maxSpeedComponent)).style(ChatFormatting.GRAY).forGoggles(tooltip, 1);
         CreateLang.builder().add(Component.translatable(TRAIN_GOGGLE_TRAIN_BLOCKS, blocksComponent, blocksLimitComponent)).style(ChatFormatting.GRAY).forGoggles(tooltip, 1);
 
-		// 显示电力存储信息
-		ElectricityStorage electricityStorage = ((TrainExtension) train).getElectricityStorage();
-		if (electricityStorage.getCapacity() > 0)
+		// 只在列车有电力引擎时显示电力存储信息
+		boolean hasElectricEngine = streamEngines(train).anyMatch(e -> e.getRecipe().isElectric());
+
+		if (hasElectricEngine)
 		{
-			int stored = electricityStorage.getStored();
-			int capacity = electricityStorage.getCapacity();
-			double percentage = electricityStorage.getStoredPercentage() * 100;
-			MutableComponent energyComponent = Component.literal(NumberHelper.format(stored) + " FE").withStyle(ChatFormatting.GOLD);
-			MutableComponent capacityComponent = Component.literal(NumberHelper.format(capacity) + " FE").withStyle(ChatFormatting.DARK_GRAY);
-			MutableComponent percentageComponent = Component.literal(NumberHelper.format(percentage, 1) + "%").withStyle(ChatFormatting.AQUA);
-			tooltip.add(Component.literal(" Energy: ").withStyle(ChatFormatting.GRAY)
-				.append(energyComponent)
-				.append(Component.literal(" / ").withStyle(ChatFormatting.DARK_GRAY))
-				.append(capacityComponent)
-				.append(Component.literal(" (").withStyle(ChatFormatting.DARK_GRAY))
-				.append(percentageComponent)
-				.append(Component.literal(")").withStyle(ChatFormatting.DARK_GRAY)));
+			// 统计所有车厢的电力存储（和 HeatSource 一样，从 Carriage 读取）
+			int totalStored = 0;
+			int totalCapacity = 0;
+
+			for (Carriage carriage : train.carriages)
+			{
+				CarriageExtension extension = (CarriageExtension) carriage;
+				ElectricityStorage storage = extension.getElectricityStorage();
+				totalStored += storage.getStored();
+				totalCapacity += storage.getCapacity();
+			}
+
+			if (totalCapacity > 0)
+			{
+				double percentage = (double) totalStored / totalCapacity * 100;
+				MutableComponent storedComponent = Component.literal(NumberHelper.format(totalStored) + " FE").withStyle(ChatFormatting.GOLD);
+				MutableComponent capacityComponent = Component.literal(NumberHelper.format(totalCapacity) + " FE").withStyle(ChatFormatting.DARK_GRAY);
+				MutableComponent percentageComponent = Component.literal(NumberHelper.format(percentage, 1) + "%").withStyle(ChatFormatting.AQUA);
+				CreateLang.builder().add(Component.translatable(TRAIN_GOGGLE_ELECTRICITY_INFO)).forGoggles(tooltip);
+				CreateLang.builder().add(Component.translatable(TRAIN_GOGGLE_ELECTRICITY_STORED, storedComponent, capacityComponent, percentageComponent)).style(ChatFormatting.GRAY).forGoggles(tooltip, 1);
+			}
 		}
 
 		if (heatState.sources() > 0)

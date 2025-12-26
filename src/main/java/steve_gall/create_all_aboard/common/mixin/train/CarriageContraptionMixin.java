@@ -30,6 +30,8 @@ public abstract class CarriageContraptionMixin extends Contraption implements Ca
 	private List<Engine> assembledEngines = new ArrayList<>();
 	@Unique
 	private List<HeatSource> assembledHeatSources = new ArrayList<>();
+	@Unique
+	private int assembledElectricityCapacity = 0;
 
 	@Inject(method = "capture", at = @At(value = "HEAD"), cancellable = true)
 	private void capture(Level level, BlockPos pos, CallbackInfoReturnable<Pair<StructureBlockInfo, BlockEntity>> cir)
@@ -49,6 +51,20 @@ public abstract class CarriageContraptionMixin extends Contraption implements Ca
 	public List<HeatSource> getAssembledHeatSources()
 	{
 		return this.assembledHeatSources;
+	}
+
+	@Override
+	@Unique
+	public int getAssembledElectricityCapacity()
+	{
+		return this.assembledElectricityCapacity;
+	}
+
+	@Override
+	@Unique
+	public void setAssembledElectricityCapacity(int capacity)
+	{
+		this.assembledElectricityCapacity = capacity;
 	}
 
 	@Override

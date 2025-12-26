@@ -16,12 +16,9 @@ import com.simibubi.create.content.trains.entity.CarriageSyncData;
 
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraftforge.fluids.capability.IFluidHandler;
+import steve_gall.create_all_aboard.common.CreateAllAboard;
 import steve_gall.create_all_aboard.common.content.contraption.MountedStorageManagerExtension;
-import steve_gall.create_all_aboard.common.content.train.CarriageExtension;
-import steve_gall.create_all_aboard.common.content.train.CarriageSyncDataExtension;
-import steve_gall.create_all_aboard.common.content.train.Engine;
-import steve_gall.create_all_aboard.common.content.train.HeatSource;
-import steve_gall.create_all_aboard.common.content.train.TrainPartsSyncData;
+import steve_gall.create_all_aboard.common.content.train.*;
 import steve_gall.create_all_aboard.common.fluid.FluidTankData;
 
 @Mixin(value = CarriageSyncData.class, remap = false)
@@ -34,6 +31,8 @@ public abstract class CarriageSyncDataMixin implements CarriageSyncDataExtension
 	@Unique
 	private TrainPartsSyncData<HeatSource> heatSourceData = new TrainPartsSyncData<>();
 	@Unique
+	private ElectricityStorage electricityStorage = new ElectricityStorage();
+	@Unique
 	private double trainSpeed = 0.0F;
 
 	@Inject(method = "copy", at = @At(value = "TAIL"), cancellable = true)
@@ -43,24 +42,31 @@ public abstract class CarriageSyncDataMixin implements CarriageSyncDataExtension
 		copy.syncedFluids.addAll(this.syncedFluids.stream().map(FluidTankData::copy).toList());
 		copy.engineData.copy(this.engineData);
 		copy.heatSourceData.copy(this.heatSourceData);
+
+		// 注意：必须先设置capacity，再设置stored！因为setStored会检查capacity
+		copy.electricityStorage.setCapacity(this.electricityStorage.getCapacity());
+		copy.electricityStorage.setStored(this.electricityStorage.getStored());
+
 		copy.trainSpeed = this.trainSpeed;
 	}
 
-	@Inject(method = "write", at = @At(value = "TAIL"), cancellable = true)
+	@Inject(method = "write(Lnet/minecraft/network/FriendlyByteBuf;)V", at = @At(value = "TAIL"), remap = false)
 	private void write(FriendlyByteBuf buffer, CallbackInfo ci)
 	{
 		buffer.writeCollection(this.syncedFluids, FluidTankData::toNetwork);
 		this.engineData.write(buffer);
 		this.heatSourceData.write(buffer);
+		this.electricityStorage.writeNetwork(buffer);
 		buffer.writeDouble(this.trainSpeed);
 	}
 
-	@Inject(method = "read", at = @At(value = "TAIL"), cancellable = true)
+	@Inject(method = "read(Lnet/minecraft/network/FriendlyByteBuf;)V", at = @At(value = "TAIL"), remap = false)
 	private void read(FriendlyByteBuf buffer, CallbackInfo ci)
 	{
 		this.syncedFluids = buffer.readList(FluidTankData::fromNetwork);
 		this.engineData.read(buffer);
 		this.heatSourceData.read(buffer);
+		this.electricityStorage.readNetwork(buffer);
 		this.trainSpeed = buffer.readDouble();
 	}
 
@@ -94,6 +100,11 @@ public abstract class CarriageSyncDataMixin implements CarriageSyncDataExtension
 		this.engineData.update(extension.getEngines());
 		this.heatSourceData.update(extension.getHeatSources());
 
+		// 更新电力存储（从 Carriage 读取）
+		ElectricityStorage carriageStorage = extension.getElectricityStorage();
+		this.electricityStorage.setCapacity(carriageStorage.getCapacity());
+		this.electricityStorage.setStored(carriageStorage.getStored());
+
 		this.trainSpeed = carriage.train.speed;
 	}
 
@@ -105,6 +116,11 @@ public abstract class CarriageSyncDataMixin implements CarriageSyncDataExtension
 		CarriageExtension extension = (CarriageExtension) carriage;
 		this.engineData.apply(extension.getEngines());
 		this.heatSourceData.apply(extension.getHeatSources());
+
+		// 将电力存储数据应用到客户端的 Carriage
+		ElectricityStorage carriageStorage = extension.getElectricityStorage();
+		carriageStorage.setCapacity(this.electricityStorage.getCapacity());
+		carriageStorage.setStored(this.electricityStorage.getStored());
 	}
 
 	@Override
@@ -125,6 +141,13 @@ public abstract class CarriageSyncDataMixin implements CarriageSyncDataExtension
 	public TrainPartsSyncData<HeatSource> getHeatSourceData()
 	{
 		return this.heatSourceData;
+	}
+
+	@Override
+	@Unique
+	public ElectricityStorage getElectricityStorage()
+	{
+		return this.electricityStorage;
 	}
 
 	@Override

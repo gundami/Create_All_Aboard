@@ -10,5 +10,9 @@ public interface CarriageContraptionExtension
 
 	List<HeatSource> getAssembledHeatSources();
 
+	int getAssembledElectricityCapacity();
+
+	void setAssembledElectricityCapacity(int capacity);
+
 	BlockPos toLocalPos(BlockPos globalPos);
 }

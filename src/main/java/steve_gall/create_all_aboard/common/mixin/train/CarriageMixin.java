@@ -16,7 +16,9 @@ import net.createmod.catnip.nbt.NBTHelper;
 
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
+import steve_gall.create_all_aboard.common.CreateAllAboard;
 import steve_gall.create_all_aboard.common.content.train.CarriageExtension;
+import steve_gall.create_all_aboard.common.content.train.ElectricityStorage;
 import steve_gall.create_all_aboard.common.content.train.Engine;
 import steve_gall.create_all_aboard.common.content.train.HeatSource;
 
@@ -29,6 +31,12 @@ public abstract class CarriageMixin implements CarriageExtension
 		CarriageExtension extension = (CarriageExtension) cir.getReturnValue();
 		extension.getEngines().addAll(NBTHelper.readCompoundList(tag.getList("engines", Tag.TAG_COMPOUND), Engine::new));
 		extension.getHeatSources().addAll(NBTHelper.readCompoundList(tag.getList("heatSources", Tag.TAG_COMPOUND), HeatSource::new));
+
+		// 读取电力存储
+		if (tag.contains("electricityStorage"))
+		{
+			extension.getElectricityStorage().readNbt(tag.getCompound("electricityStorage"));
+		}
 	}
 
 	@Inject(method = "write", at = @At(value = "TAIL"), cancellable = true)
@@ -37,6 +45,13 @@ public abstract class CarriageMixin implements CarriageExtension
 		CompoundTag tag = cir.getReturnValue();
 		tag.put("engines", NBTHelper.writeCompoundList(this.getEngines(), Engine::toNbt));
 		tag.put("heatSources", NBTHelper.writeCompoundList(this.getHeatSources(), HeatSource::toNbt));
+
+		// 写入电力存储
+		if (this.electricityStorage.getCapacity() > 0)
+		{
+			tag.put("electricityStorage", this.electricityStorage.writeNbt());
+		}
+        CreateAllAboard.LOGGER.warn("write {}", tag);
 	}
 
 	@Unique
@@ -44,6 +59,9 @@ public abstract class CarriageMixin implements CarriageExtension
 
 	@Unique
 	private List<HeatSource> heatSources = new ArrayList<>();
+
+	@Unique
+	private ElectricityStorage electricityStorage = new ElectricityStorage();
 
 	@Override
 	@Unique
@@ -57,6 +75,13 @@ public abstract class CarriageMixin implements CarriageExtension
 	public List<HeatSource> getHeatSources()
 	{
 		return this.heatSources;
+	}
+
+	@Override
+	@Unique
+	public ElectricityStorage getElectricityStorage()
+	{
+		return this.electricityStorage;
 	}
 
 }
