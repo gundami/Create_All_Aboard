@@ -1,0 +1,50 @@
+{
+  "diesel.steam": {
+    "sounds": [
+      "create_all_aboard:diesel/steam"
+    ],
+    "subtitle": "Diesel Engine Steam"
+  },
+  "diesel.train": {
+    "sounds": [
+      "create_all_aboard:diesel/train"
+    ],
+    "subtitle": "Diesel Engine Running"
+  },
+  "diesel.train2": {
+    "sounds": [
+      "create_all_aboard:diesel/train2"
+    ],
+    "subtitle": "Diesel Engine Running"
+  },
+  "diesel.train3": {
+    "sounds": [
+      "create_all_aboard:diesel/train3"
+    ],
+    "subtitle": "Diesel Engine Running"
+  },
+  "electric.steam": {
+    "sounds": [
+      "create_all_aboard:electric/steam"
+    ],
+    "subtitle": "Electric Engine Humming"
+  },
+  "electric.train": {
+    "sounds": [
+      "create_all_aboard:electric/train"
+    ],
+    "subtitle": "Electric Engine Running"
+  },
+  "electric.train2": {
+    "sounds": [
+      "create_all_aboard:electric/train2"
+    ],
+    "subtitle": "Electric Engine Running"
+  },
+  "electric.train3": {
+    "sounds": [
+      "create_all_aboard:electric/train3"
+    ],
+    "subtitle": "Electric Engine Running"
+  }
+}

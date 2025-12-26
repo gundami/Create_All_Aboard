@@ -29,6 +29,7 @@ import steve_gall.create_all_aboard.common.init.ModCreativeModTabs;
 import steve_gall.create_all_aboard.common.init.ModItems;
 import steve_gall.create_all_aboard.common.init.ModRecipeSerializers;
 import steve_gall.create_all_aboard.common.init.ModRecipeTypes;
+import steve_gall.create_all_aboard.common.init.ModSoundEvents;
 
 @Mod(CreateAllAboard.MOD_ID)
 public class CreateAllAboard
@@ -54,6 +55,7 @@ public class CreateAllAboard
 		ModBlockEntityTypes.BLOCK_ENTITY_TYPES.register(fml_bus);
 		ModRecipeTypes.RECIPE_TYPES.register(fml_bus);
 		ModRecipeSerializers.RECIPE_SERIALIZERS.register(fml_bus);
+		ModSoundEvents.SOUND_EVENTS.register(fml_bus);
 
 
 		IEventBus forge_bus = MinecraftForge.EVENT_BUS;

@@ -51,7 +51,6 @@ public abstract class CarriageMixin implements CarriageExtension
 		{
 			tag.put("electricityStorage", this.electricityStorage.writeNbt());
 		}
-        CreateAllAboard.LOGGER.warn("write {}", tag);
 	}
 
 	@Unique

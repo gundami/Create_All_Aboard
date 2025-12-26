@@ -6,6 +6,7 @@
 	"client": [
 		"burner.BlazeBurnerRendererMixin",
 		"train.AbstractStationScreenAcessor",
+		"train.CarriageSoundsMixin",
 		"train.StationScreenAcessor",
 		"train.TrainRelocatorMixin"
 	],
