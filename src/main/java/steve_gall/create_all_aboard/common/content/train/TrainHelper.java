@@ -856,6 +856,10 @@ public class TrainHelper
 
 			}
 
+			// 应用最大速度限制（防止多个引擎累加后超过限制）
+			double maxAllowedSpeed = maxSpeed(train) * 20.0D;
+			targetSpeed = Math.min(Math.abs(targetSpeed), maxAllowedSpeed);
+
 			if (reverse)
 			{
 				targetSpeed = -targetSpeed;
@@ -882,6 +886,11 @@ public class TrainHelper
 	public static Map<TrainEngineTypeRecipe, EngineSpeedPlan> makeEngineSpeedPlan(Train train, double speed, HeatState heatState)
 	{
 		double absSpeed = Math.abs(speed);
+
+		// 应用最大速度限制
+		double maxAllowedSpeed = maxSpeed(train) * 20.0D;
+		absSpeed = Math.min(absSpeed, maxAllowedSpeed);
+
 		Map<TrainEngineTypeRecipe, Double> speedPlans = new HashMap<>();
 		Map<TrainEngineTypeRecipe, EngineSpeedPlan> speedPredict = new HashMap<>();
 		Map<TrainEngineTypeRecipe, List<Engine>> engineMap = streamAliveEngines(train).collect(Collectors.groupingBy(Engine::getRecipe));
@@ -909,6 +918,9 @@ public class TrainHelper
 				totalContribution += contribution;
 				recipeContributions.put(recipe, recipeContributions.getOrDefault(recipe, 0.0D) + contribution);
 			}
+
+			// 不需要在这里缩放，因为absSpeed已经被限制为maxSpeed(train)
+			// maxSpeed(train)已经包含了trainMaxSpeedModifier的限制
 		}
 
 		// 根据贡献比例分配目标速度
@@ -1010,6 +1022,33 @@ public class TrainHelper
 			// 电力引擎使用电力
 			if (recipe.isElectric())
 			{
+				// 检查列车是否需要动力
+				// 只有当目标速度为0且列车正在移动时，才是滑行减速，不需要提供动力
+				boolean needsPower = true;
+
+				if (Mth.equal(train.targetSpeed, 0.0D))
+				{
+					// 目标速度为0，列车正在滑行减速，不需要提供动力
+					needsPower = false;
+				}
+				else if (!Mth.equal(train.speed, 0.0D))
+				{
+					// 列车正在移动，检查当前速度和目标速度是否同号
+					// 如果异号，说明正在反向减速（比如正向移动但目标是反向）
+					if ((train.speed > 0 && train.targetSpeed < 0) || (train.speed < 0 && train.targetSpeed > 0))
+					{
+						// 速度方向与目标方向相反，列车正在减速，不需要提供动力
+						needsPower = false;
+					}
+				}
+				// 如果train.speed == 0，无论targetSpeed是什么，都需要提供动力来启动
+
+				if (!needsPower)
+				{
+					// 不需要动力，不消耗电力
+					return new FuelBurning(false, eachToBurn, 0.0D);
+				}
+
 				// 电力消耗（以 FE 为单位）- 从所有车厢的电力存储中消耗
 				int totalEnergyToConsume = (int) Math.ceil(totalToBurn);
 				int totalEnergyConsumed = consumeElectricityFromAllCarriages(train, totalEnergyToConsume, simulate);

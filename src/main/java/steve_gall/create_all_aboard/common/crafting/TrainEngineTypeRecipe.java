@@ -113,9 +113,17 @@ public class TrainEngineTypeRecipe implements SerializableRecipe<Container>, Non
 		}
 		else if (burned > 0)
 		{
-			// 电力引擎：只有消耗了电力时才返回速度
-			// burnFuel 方法已经处理了只在加速时消耗电力的逻辑
-			return allocatedSpeed;
+			// 电力引擎：根据实际消耗的电力占应消耗电力的比例来计算速度
+			// 如果电力充足，burned == toBurn，速度为allocatedSpeed
+			// 如果电力不足，速度会按比例降低
+			if (toBurn > 0)
+			{
+				return allocatedSpeed * (burned / toBurn);
+			}
+			else
+			{
+				return allocatedSpeed;
+			}
 		}
 		else
 		{
