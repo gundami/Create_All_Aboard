@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "down":  "create_all_aboard:block/electric_charger",
+    "up":    "create_all_aboard:block/electric_charger",
+    "north": "create_all_aboard:block/electric_charger_port",
+    "south": "create_all_aboard:block/electric_charger",
+    "west":  "create_all_aboard:block/electric_charger",
+    "east":  "create_all_aboard:block/electric_charger",
+    "particle": "create_all_aboard:block/electric_charger"
+  }
+}

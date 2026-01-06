@@ -1,5 +1,6 @@
 {
   "block.create_all_aboard.train_steam_engine": "Weathered Steam Engine",
+  "block.create_all_aboard.electric_charger": "Electric Charger",
   "block.create_all_aboard.train_steam_engine.tooltip": "Weathered Steam Engine",
   "block.create_all_aboard.train_steam_engine.tooltip.summary": "It's so weathered that it can only be used on trains",
   "create.station.has_heat": "Cannot disassemble.",

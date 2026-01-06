@@ -28,8 +28,9 @@ public class CommonConfig
     public final ConfigValue<Float> trainSpeedModifier;
     public final ConfigValue<Float> trainAccelerationModifier;
     public final ConfigValue<Integer> electricTrainCapacity;
+    public final ConfigValue<Integer> batteryCapacity;
 
-	public CommonConfig()
+    public CommonConfig()
 	{
 		ForgeConfigSpec.Builder builder = new ForgeConfigSpec.Builder();
 
@@ -55,6 +56,7 @@ public class CommonConfig
         this.trainMaxSpeedModifier = builder.define("max_speed_ratio", 1.5F);
         this.trainMaxAccelerationModifier = builder.define("max_acceleration_ratio", 1.5F);
         this.electricTrainCapacity = builder.define("electric_train_capacity", 200000);
+        this.batteryCapacity = builder.define("battery_capacity", 1000000);
         builder.pop();
 
 		this.configSpec = builder.build();

@@ -32,3 +32,15 @@ issueTrackerURL="${mod_issues}"
     versionRange="${create_version_range}"
     ordering="NONE"
     side="BOTH"
+[[dependencies.${mod_id}]]
+    modId="pantographsandwires"
+    mandatory=true
+    versionRange="*"
+    ordering="NONE"
+    side="BOTH"
+[[dependencies.${mod_id}]]
+    modId="powergrid"
+    mandatory=true
+    versionRange="*"
+    ordering="NONE"
+    side="BOTH"

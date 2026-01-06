@@ -107,6 +107,7 @@ public class TrainHelper
 	public static String TRAIN_GOGGLE_ELECTRICITY_STORED = CreateAllAboard.translationKey("train_google.electricity_stored");
 
     public static final TagKey<Block> FLUIDTANK_TAG = TagKey.create(Registries.BLOCK, new ResourceLocation(CreateAllAboard.MOD_ID,"fluid_tanks"));
+    public static final TagKey<Block> BATTERY_TAG = TagKey.create(Registries.BLOCK, new ResourceLocation(CreateAllAboard.MOD_ID,"battery"));
 
     public static void assemble(StationBlockEntity self, UUID playerUUID)
 	{
@@ -335,8 +336,8 @@ public class TrainHelper
 			{
 				carriagesHavingPantographs++;
 				CarriageContraptionExtension contraptionExtension = (CarriageContraptionExtension) contraption;
-				int capacity = CreateTrainwreckedConfig.COMMON.electricTrainCapacity.get();
-				LOGGER.warn("[Train Assembly] Setting assembled electricity capacity: " + capacity + " for contraption with pantograph");
+				int capacity = Math.toIntExact(CreateTrainwreckedConfig.COMMON.electricTrainCapacity.get() + contraption.getBlocks().values().stream().filter(sbi -> sbi.state().is(BATTERY_TAG)).count() * CreateTrainwreckedConfig.COMMON.batteryCapacity.get());
+                //LOGGER.warn("[Train Assembly] Setting assembled electricity capacity: " + capacity + " for contraption with pantograph");
 				contraptionExtension.setAssembledElectricityCapacity(capacity);
 			}
 
@@ -1346,8 +1347,8 @@ public class TrainHelper
 			if (totalCapacity > 0)
 			{
 				double percentage = (double) totalStored / totalCapacity * 100;
-				MutableComponent storedComponent = Component.literal(NumberHelper.format(totalStored) + " FE").withStyle(ChatFormatting.GOLD);
-				MutableComponent capacityComponent = Component.literal(NumberHelper.format(totalCapacity) + " FE").withStyle(ChatFormatting.DARK_GRAY);
+				MutableComponent storedComponent = Component.literal(NumberHelper.format(totalStored/3600) + " Wh").withStyle(ChatFormatting.GOLD);
+				MutableComponent capacityComponent = Component.literal(NumberHelper.format(totalCapacity/3600) + " Wh").withStyle(ChatFormatting.DARK_GRAY);
 				MutableComponent percentageComponent = Component.literal(NumberHelper.format(percentage, 1) + "%").withStyle(ChatFormatting.AQUA);
 				CreateLang.builder().add(Component.translatable(TRAIN_GOGGLE_ELECTRICITY_INFO)).forGoggles(tooltip);
 				CreateLang.builder().add(Component.translatable(TRAIN_GOGGLE_ELECTRICITY_STORED, storedComponent, capacityComponent, percentageComponent)).style(ChatFormatting.GRAY).forGoggles(tooltip, 1);

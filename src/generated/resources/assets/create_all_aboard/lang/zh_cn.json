@@ -2,6 +2,7 @@
   "block.create_all_aboard.train_steam_engine": "风化蒸汽机",
   "block.create_all_aboard.train_steam_engine.tooltip": "风化蒸汽机",
   "block.create_all_aboard.train_steam_engine.tooltip.summary": "它已经太旧了，只能在列车上使用",
+  "block.create_all_aboard.electric_charger": "电力机车变压器",
   "create.station.has_heat": "无法拆卸。",
   "create.station.has_heat_1": "需要冷却引擎",
   "create_all_aboard.ponder.assembly_train.header": "组装列车 - 新功能！",

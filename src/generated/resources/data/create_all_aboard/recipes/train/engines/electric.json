@@ -4,7 +4,7 @@
   "airCoolingRate": 0.0,
   "blockType": "#create_all_aboard:engines/electric",
   "carriageStressMultiplier": 1.0,
-  "fuelPerDistance": 0.05555555555555556,
+  "fuelPerDistance": 5000,
   "fuelPerHeatLevel": 0.0,
   "fuelType": "",
   "heatCapacity": 0,

@@ -10,6 +10,13 @@
 		"contraption.PortableStorageInterfaceBlockEntityAccessor",
 		"engine.PoweredShaftBlockMixin",
 		"engine.SteamEngineBlockMixin",
+
+        "paw.CarriageMixin",
+        "paw.PantographMovementBehaviourMixin",
+        "paw.IPantographBlockEntityAccessor",
+        "paw.WireGraphMixin",
+        "paw.WireNodeMixin",
+
 		"tank.FluidTankBlockEntityAccessor",
 		"train.CarriageContraptionEntityMixin",
 		"train.CarriageContraptionMixin",

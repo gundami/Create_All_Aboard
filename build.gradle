@@ -81,6 +81,7 @@ sourceSets.main.resources { srcDir "src/generated/resources" }
 repositories {
     //maven { url = "https://raw.githubusercontent.com/MisterJulsen/modsrepo/main/maven" } // DragonLib
     maven { url = "https://maven.mrjulsen.net" } // DragonLib
+    maven {url = "https://maven.resourcefulbees.com/repository/maven-public/"}
     maven { url = "https://maven.resourcefulbees.com/repository/maven-public/" }
     maven { url = "https://raw.githubusercontent.com/Fuzss/modresources/main/maven/" } // Forge Config API
     maven { url = "https://maven.parchmentmc.org" } // ParchmentMC
@@ -131,6 +132,13 @@ dependencies {
     implementation fg.deobf("curse.maven:create-low-heated-873945:${create_low_heated_version}")
     implementation fg.deobf("curse.maven:create-diesel-generators-869316:${create_diesel_generators_version}")
     implementation fg.deobf("mezz.jei:jei-${mc_version}-forge:${jei_version}")
+    implementation fg.deobf("curse.maven:create-pantographs-and-wires-1186908:${paw_version}")
+    //implementation fg.deobf("earth.terrarium.botarium:botarium-forge-${mc_version}:${botarium_version}")
+    implementation fg.deobf("curse.maven:power-grid-1321420:7352839")
+    compileOnly(annotationProcessor("io.github.llamalad7:mixinextras-common:0.4.1"))
+    compileOnly(files("dragonlib-forge-1.20.1-2.2.28.jar"))
+    implementation fg.deobf("software.bernie.geckolib:geckolib-forge-${mc_version}:${geckolib_forge_version}")
+    implementation fg.deobf("io.github.llamalad7:mixinextras-forge:0.4.1")
 
 }
 
