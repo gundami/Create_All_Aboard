@@ -17,6 +17,7 @@ import com.simibubi.create.AllBlocks;
 import com.simibubi.create.AllPackets;
 import com.simibubi.create.Create;
 import com.simibubi.create.content.contraptions.AssemblyException;
+import com.simibubi.create.content.contraptions.minecart.TrainCargoManager;
 import com.simibubi.create.api.contraption.storage.fluid.MountedFluidStorage;
 import com.simibubi.create.content.trains.bogey.AbstractBogeyBlock;
 import com.simibubi.create.content.trains.bogey.AbstractBogeyBlockEntity;
@@ -61,6 +62,7 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.capability.IFluidHandler;
+import net.minecraftforge.fluids.capability.IFluidHandler.FluidAction;
 import net.minecraftforge.network.PacketDistributor;
 import net.minecraftforge.registries.ForgeRegistries;
 import steve_gall.create_all_aboard.common.CreateAllAboard;
@@ -674,20 +676,15 @@ public class TrainHelper
 		{
 			TrainEngineTypeRecipe recipe = entry.getKey();
 			int engineCount = entry.getValue().engines().size();
-			FuelBurning fuel = entry.getValue().fuel();
 
-			// 对于电力引擎，即使不在消耗电力时也应该计算最大方块数
-			// 只要列车有电力容量就算作可用
 			boolean canProvideBlocks = false;
 			if (recipe.isElectric())
 			{
-				// 检查列车是否有电力容量
 				canProvideBlocks = getTotalElectricityCapacity(train) > 0;
 			}
 			else
 			{
-				// 液体燃料引擎：检查是否正在消耗燃料
-				canProvideBlocks = fuel.isUsed();
+				canProvideBlocks = hasAvailableFuel(train, recipe.getFuelTypes());
 			}
 
 			maxBlocksPerCarriage += canProvideBlocks ? recipe.getMaxBlockCountPerCarriage() * engineCount : 0.0D;
@@ -857,7 +854,6 @@ public class TrainHelper
 
 			}
 
-			// 应用最大速度限制（防止多个引擎累加后超过限制）
 			double maxAllowedSpeed = maxSpeed(train) * 20.0D;
 			targetSpeed = Math.min(Math.abs(targetSpeed), maxAllowedSpeed);
 
@@ -905,13 +901,11 @@ public class TrainHelper
 		{
 			float speedModifier = CreateTrainwreckedConfig.COMMON.trainSpeedModifier.get().floatValue();
 
-			// 第一个引擎100%贡献
 			TrainEngineTypeRecipe firstRecipe = allEngines.get(0).getRecipe();
 			double firstContribution = firstRecipe.getMaxSpeed();
 			totalContribution = firstContribution;
 			recipeContributions.put(firstRecipe, recipeContributions.getOrDefault(firstRecipe, 0.0D) + firstContribution);
 
-			// 其他引擎按比率贡献
 			for (int i = 1; i < allEngines.size(); i++)
 			{
 				TrainEngineTypeRecipe recipe = allEngines.get(i).getRecipe();
@@ -919,22 +913,15 @@ public class TrainHelper
 				totalContribution += contribution;
 				recipeContributions.put(recipe, recipeContributions.getOrDefault(recipe, 0.0D) + contribution);
 			}
-
-			// 不需要在这里缩放，因为absSpeed已经被限制为maxSpeed(train)
-			// maxSpeed(train)已经包含了trainMaxSpeedModifier的限制
 		}
 
-		// 根据贡献比例分配目标速度
 		for (Entry<TrainEngineTypeRecipe, List<Engine>> entry : engineMap.entrySet())
 		{
 			TrainEngineTypeRecipe recipe = entry.getKey();
 			List<Engine> engines = entry.getValue();
 
-			// 计算这种引擎的总贡献占比，然后按引擎数量平均分配速度
 			double recipeContribution = recipeContributions.getOrDefault(recipe, (double)recipe.getMaxSpeed());
 			double contributionRatio = totalContribution > 0 ? recipeContribution / totalContribution : 0;
-			// 分配给这类引擎的总速度 = 目标速度 * 贡献占比
-			// 每个引擎的速度 = 总速度 / 引擎数量
 			double allocatedSpeed = absSpeed * contributionRatio / engines.size();
 
 			speedPlans.put(recipe, allocatedSpeed);
@@ -1015,48 +1002,34 @@ public class TrainHelper
 		double totalToBurn = recipe.getFuelUsage(speed, heatLevel) / 20.0D * engineCount;
 		double eachToBurn = totalToBurn / engineCount;
 
-		// 速度大于阈值时才消耗燃料（电力或液体燃料都一样）
-		// speed 是计划速度，可能因为列车在轨道末端而无法实现
-		// 因此同时检查列车实际速度，如果实际速度接近0（卡住），不消耗燃料
 		if (Math.abs(speed) > 0.001D)
 		{
-			// 电力引擎使用电力
 			if (recipe.isElectric())
 			{
-				// 检查列车是否需要动力
-				// 只有当目标速度为0且列车正在移动时，才是滑行减速，不需要提供动力
 				boolean needsPower = true;
 
 				if (Mth.equal(train.targetSpeed, 0.0D))
 				{
-					// 目标速度为0，列车正在滑行减速，不需要提供动力
 					needsPower = false;
 				}
 				else if (!Mth.equal(train.speed, 0.0D))
 				{
-					// 列车正在移动，检查当前速度和目标速度是否同号
-					// 如果异号，说明正在反向减速（比如正向移动但目标是反向）
 					if ((train.speed > 0 && train.targetSpeed < 0) || (train.speed < 0 && train.targetSpeed > 0))
 					{
-						// 速度方向与目标方向相反，列车正在减速，不需要提供动力
 						needsPower = false;
 					}
 				}
-				// 如果train.speed == 0，无论targetSpeed是什么，都需要提供动力来启动
 
 				if (!needsPower)
 				{
-					// 不需要动力，不消耗电力
 					return new FuelBurning(false, eachToBurn, 0.0D);
 				}
 
-				// 电力消耗（以 FE 为单位）- 从所有车厢的电力存储中消耗
 				int totalEnergyToConsume = (int) Math.ceil(totalToBurn);
 				int totalEnergyConsumed = consumeElectricityFromAllCarriages(train, totalEnergyToConsume, simulate);
 				double eachBurned = (double) totalEnergyConsumed / engineCount;
 				return new FuelBurning(true, eachToBurn, eachBurned);
 			}
-			// 液体燃料引擎
 			else
 			{
 				List<FluidTagEntry> fuelType = recipe.getFuelTypes();
@@ -1113,7 +1086,6 @@ public class TrainHelper
 		int remaining = amount;
 		int totalCharged = 0;
 
-		// 遍历所有车厢，给每个车厢的电力存储充电
 		for (Carriage carriage : train.carriages)
 		{
 			if (remaining <= 0)
@@ -1187,18 +1159,15 @@ public class TrainHelper
 			return AllConfigs.server().trains.trainTopSpeed.getF() / 20;
 		}
 
-		// 第一个引擎作为基数
 		float baseSpeed = engines.get(0).getRecipe().getMaxSpeed();
 		float totalSpeed = baseSpeed;
 
-		// 额外引擎乘以比率
 		float speedRatio = CreateTrainwreckedConfig.COMMON.trainSpeedModifier.get().floatValue();
 		for (int i = 1; i < engines.size(); i++)
 		{
 			totalSpeed += engines.get(i).getRecipe().getMaxSpeed() * speedRatio;
 		}
 
-		// 限制最大值
 		float maxSpeedRatio = CreateTrainwreckedConfig.COMMON.trainMaxSpeedModifier.get().floatValue();
 		float maxAllowedSpeed = baseSpeed * maxSpeedRatio;
 		totalSpeed = Math.min(totalSpeed, maxAllowedSpeed);
@@ -1208,14 +1177,12 @@ public class TrainHelper
 
 	public static float maxSpeed(Train train)
 	{
-		// 最高速度不应该受车厢数量影响
-		// 车厢数量通过燃料消耗和方块数量限制来间接影响能否达到最高速度
 		return maxSpeedBeforeReduction(train);
 	}
 
 	public static float maxTurnSpeed(Train train)
 	{
-		return maxSpeed(train) * 0.5F;
+		return maxSpeed(train) * CreateTrainwreckedConfig.COMMON.trainTurningSpeedModifier.get().floatValue();
 	}
 
 	public static float acceleration(Train train)
@@ -1231,26 +1198,21 @@ public class TrainHelper
 		float baseAcceleration = engines.get(0).getRecipe().getAcceleration();
 		float totalAcceleration = baseAcceleration;
 
-		// 额外引擎乘以比率
 		float accelerationRatio = CreateTrainwreckedConfig.COMMON.trainAccelerationModifier.get().floatValue();
 		for (int i = 1; i < engines.size(); i++)
 		{
 			totalAcceleration += engines.get(i).getRecipe().getAcceleration() * accelerationRatio;
 		}
 
-		// 限制最大值
 		float maxAccelerationRatio = CreateTrainwreckedConfig.COMMON.trainMaxAccelerationModifier.get().floatValue();
 		float maxAllowedAcceleration = baseAcceleration * maxAccelerationRatio;
 		totalAcceleration = Math.min(totalAcceleration, maxAllowedAcceleration);
 
-		// 加速度不应该受车厢数量的简单减速影响
-		// 车厢数量通过燃料消耗和方块数量限制来间接影响加速能力
 		return totalAcceleration / 400;
 	}
 
 	public static float deacceleration(Train train)
 	{
-		// 获取基础减速度（使用所有引擎的平均加速度）
 		List<Engine> allEngines = streamEngines(train).toList();
 		float baseDeceleration;
 
@@ -1260,7 +1222,6 @@ public class TrainHelper
 		}
 		else
 		{
-			// 计算所有引擎的平均加速度作为基础减速度
 			double sumAcceleration = 0;
 			for (Engine engine : allEngines)
 			{
@@ -1269,23 +1230,13 @@ public class TrainHelper
 			baseDeceleration = (float) (sumAcceleration / allEngines.size());
 		}
 
-		// 获取全车方块数量
 		int totalBlocks = getCarriagesTotalBlockCount(train);
 
-		// 基于方块数量计算减速系数
-		// 公式: deceleration = baseDecel / (1 + totalBlocks / threshold)
-		// threshold = 2000 针对大型列车（2000-3000方块）优化
-		// - 2000方块: 减速度为基础的50%
-		// - 3000方块: 减速度为基础的40%
-		// - 4000方块: 减速度为基础的33%
 		float threshold = 2000.0F;
 		float massReductionFactor = 1.0F / (1.0F + (totalBlocks / threshold));
 
-		// 应用质量影响，方块越多减速越慢
 		float adjustedDeceleration = baseDeceleration * massReductionFactor;
 
-		// 设置最小减速度，防止超重列车完全刹不住
-		// 至少保持基础减速度的25%
 		float minDeceleration = baseDeceleration * 0.25F;
 		adjustedDeceleration = Math.max(adjustedDeceleration, minDeceleration);
 
@@ -1327,12 +1278,10 @@ public class TrainHelper
         CreateLang.builder().add(Component.translatable(TRAIN_GOGGLE_TRAIN_SPEED, speedComponent, maxSpeedComponent)).style(ChatFormatting.GRAY).forGoggles(tooltip, 1);
         CreateLang.builder().add(Component.translatable(TRAIN_GOGGLE_TRAIN_BLOCKS, blocksComponent, blocksLimitComponent)).style(ChatFormatting.GRAY).forGoggles(tooltip, 1);
 
-		// 只在列车有电力引擎时显示电力存储信息
 		boolean hasElectricEngine = streamEngines(train).anyMatch(e -> e.getRecipe().isElectric());
 
 		if (hasElectricEngine)
 		{
-			// 统计所有车厢的电力存储（和 HeatSource 一样，从 Carriage 读取）
 			int totalStored = 0;
 			int totalCapacity = 0;
 
@@ -1559,6 +1508,53 @@ public class TrainHelper
 	public static HeatSource getHeatSource(Carriage carriage, BlockPos localPos)
 	{
 		return getPart(carriage, CarriageExtension::getHeatSources, localPos);
+	}
+
+	/**
+	 * 检查列车中是否有可用的指定类型燃料
+	 * @param train 列车
+	 * @param fuelTypes 燃料类型列表
+	 * @return 如果有任何一种燃料可用则返回 true
+	 */
+	private static boolean hasAvailableFuel(Train train, List<FluidTagEntry> fuelTypes)
+	{
+		for (Carriage carriage : train.carriages)
+		{
+			TrainCargoManager storage = carriage.storage;
+			IFluidHandler fluidStorage = null;
+
+			try
+			{
+				fluidStorage = storage.getFluids();
+			}
+			catch (IllegalStateException e)
+			{
+				// MountedStorageManager not initialized (client-side rendering)
+			}
+
+			if (fluidStorage == null)
+			{
+				// Work on client
+				fluidStorage = ((MountedStorageManagerExtension) storage).getSyncedFluids();
+			}
+
+			if (fluidStorage != null)
+			{
+				for (FluidTagEntry fuelType : fuelTypes)
+				{
+					for (FluidStack fluidStack : fuelType.getMatchingStacks().toList())
+					{
+						FluidStack drained = fluidStorage.drain(FluidHelper.deriveAmount(fluidStack, 1), FluidAction.SIMULATE);
+						if (!drained.isEmpty())
+						{
+							return true;
+						}
+					}
+				}
+			}
+		}
+
+		return false;
 	}
 
 	private TrainHelper()

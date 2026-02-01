@@ -10,7 +10,7 @@
   "heatCapacity": 12000,
   "heatPerFuel": 27.0,
   "limitableByHeat": false,
-  "maxSpeed": 15.0,
+  "maxSpeed": 17.5,
   "overheatedResettingTemp": 0.1,
   "isElectric": false
 }
